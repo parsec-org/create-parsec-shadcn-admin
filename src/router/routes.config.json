@@ -39,6 +39,7 @@
           {
             "title": "menu.userList",
             "path": "/users",
+            "icon": "UserRound",
             "component": "users",
             "permissions": ["user:view"]
           },

@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import type { ComponentProps, ReactNode } from 'react'
 import { NavLink, useLocation, useNavigate } from 'react-router-dom'
 import {
@@ -68,6 +68,7 @@ import {
   SidebarMenuSubButton,
   SidebarMenuSubItem,
   SidebarRail,
+  useSidebar,
 } from '@/components/ui/sidebar'
 
 const config = routesConfig as AppRoute[]
@@ -89,8 +90,20 @@ export function AppSidebar({ ...props }: ComponentProps<typeof Sidebar>) {
   const { locale, setLocale } = useI18n()
   const { theme, setTheme, resolvedTheme } = useTheme()
   const { user, logout } = useAuth()
+  const { state, isMobile } = useSidebar()
   const [openItems, setOpenItems] = useState<Record<string, boolean>>({})
   const [logoutOpen, setLogoutOpen] = useState(false)
+
+  // 桌面端折叠成图标时，子菜单会被 sidebar 样式隐藏，需改用右侧浮层展示
+  const isCollapsed = state === 'collapsed' && !isMobile
+
+  // 当前打开的浮层（折叠态下一级菜单），用于在浮层展开时隐藏 tooltip
+  const [openMenu, setOpenMenu] = useState<string | null>(null)
+
+  // 展开侧边栏后浮层被卸载，重置状态避免再次折叠时自动弹出
+  useEffect(() => {
+    if (!isCollapsed) setOpenMenu(null)
+  }, [isCollapsed])
 
   // 布局分组（含子菜单的顶层项），按当前用户权限过滤菜单
   const menuGroups = useMemo(
@@ -132,6 +145,55 @@ export function AppSidebar({ ...props }: ComponentProps<typeof Sidebar>) {
 
       // 有子菜单：可折叠
       if (item.routes && item.routes.length > 0) {
+        const label = intl.formatMessage({ id: item.title! })
+        const Icon = resolveIcon(item.icon)
+        const subItems = item.routes.filter(
+          (sub) => !sub.redirect && !sub.hideInMenu && sub.title && sub.path,
+        )
+        const hasActiveChild = item.routes.some((sub) => sub.path && isPathActive(sub.path))
+
+        // 折叠态：侧边栏只剩图标，用右侧浮层替代被隐藏的子菜单
+        if (isCollapsed && subItems.length > 0) {
+          return (
+            <SidebarMenuItem key={item.title}>
+              <DropdownMenu
+                open={openMenu === item.title}
+                onOpenChange={(open) => setOpenMenu(open ? item.title! : null)}
+              >
+                <DropdownMenuTrigger asChild>
+                  <SidebarMenuButton
+                    isActive={hasActiveChild}
+                    // 悬停显示名称；浮层打开时隐藏，避免与菜单内容重叠
+                    tooltip={{ children: label, hidden: openMenu === item.title }}
+                  >
+                    {Icon ? <Icon /> : null}
+                    <span>{label}</span>
+                  </SidebarMenuButton>
+                </DropdownMenuTrigger>
+                <DropdownMenuContent side="right" align="start" sideOffset={8} className="w-52">
+                  <DropdownMenuLabel>{label}</DropdownMenuLabel>
+                  <DropdownMenuSeparator />
+                  {subItems.map((sub) => {
+                    const SubIcon = resolveIcon(sub.icon)
+                    return (
+                      <DropdownMenuItem key={sub.title} asChild>
+                        <NavLink
+                          to={sub.path!}
+                          data-active={isPathActive(sub.path!)}
+                          className="data-[active=true]:bg-accent data-[active=true]:text-accent-foreground"
+                        >
+                          {SubIcon ? <SubIcon /> : null}
+                          {intl.formatMessage({ id: sub.title! })}
+                        </NavLink>
+                      </DropdownMenuItem>
+                    )
+                  })}
+                </DropdownMenuContent>
+              </DropdownMenu>
+            </SidebarMenuItem>
+          )
+        }
+
         return (
           <Collapsible
             key={item.title}
@@ -142,28 +204,27 @@ export function AppSidebar({ ...props }: ComponentProps<typeof Sidebar>) {
           >
             <SidebarMenuItem>
               <CollapsibleTrigger asChild>
-                <SidebarMenuButton tooltip={intl.formatMessage({ id: item.title! })}>
-                  {(() => {
-                    const Icon = resolveIcon(item.icon)
-                    return Icon ? <Icon /> : null
-                  })()}
-                  <span>{intl.formatMessage({ id: item.title! })}</span>
+                <SidebarMenuButton tooltip={label}>
+                  {Icon ? <Icon /> : null}
+                  <span>{label}</span>
                   <ChevronRight className="ml-auto transition-transform duration-200 group-data-[state=open]/collapsible:rotate-90" />
                 </SidebarMenuButton>
               </CollapsibleTrigger>
               <CollapsibleContent>
                 <SidebarMenuSub>
-                  {item.routes
-                    .filter((sub) => !sub.redirect && !sub.hideInMenu && sub.title)
-                    .map((sub) => (
+                  {subItems.map((sub) => {
+                    const SubIcon = resolveIcon(sub.icon)
+                    return (
                       <SidebarMenuSubItem key={sub.title}>
                         <SidebarMenuSubButton asChild isActive={isPathActive(sub.path!)}>
                           <NavLink to={sub.path!}>
+                            {SubIcon ? <SubIcon /> : null}
                             <span>{intl.formatMessage({ id: sub.title! })}</span>
                           </NavLink>
                         </SidebarMenuSubButton>
                       </SidebarMenuSubItem>
-                    ))}
+                    )
+                  })}
                 </SidebarMenuSub>
               </CollapsibleContent>
             </SidebarMenuItem>
