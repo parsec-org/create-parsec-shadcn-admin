@@ -1,16 +1,12 @@
 [
   {
     "path": "/login",
-    "component": "login"
-  },
-  {
-    "path": "/403",
-    "component": "forbidden"
+    "component": "login",
+    "layout": "false"
   },
   {
     "title": "menu.platform",
     "path": "/",
-    "layout": "auth-layout",
     "routes": [
       { "path": "/", "redirect": "/dashboard" },
       {
@@ -51,30 +47,85 @@
             "permissions": ["user:view"]
           }
         ]
-      },
+      }
+    ]
+  },
+  {
+    "title": "menu.other",
+    "path": "/other",
+    "routes": [
+      { "path": "/other", "redirect": "/other/settings" },
       {
         "title": "menu.settings",
         "icon": "Settings",
         "routes": [
           {
             "title": "menu.profile",
-            "path": "/settings",
+            "path": "/other/settings",
             "component": "settings",
             "permissions": ["settings:view"]
           },
           {
-            "title": "menu.preferences",
-            "path": "/settings?tab=preferences",
+            "title": "menu.account",
+            "path": "/other/settings?tab=account",
+            "component": "settings",
+            "permissions": ["settings:view"]
+          },
+          {
+            "title": "menu.appearance",
+            "path": "/other/settings?tab=appearance",
             "component": "settings",
             "permissions": ["settings:view"]
           },
           {
             "title": "menu.notifications",
-            "path": "/settings?tab=notifications",
+            "path": "/other/settings?tab=notifications",
+            "component": "settings",
+            "permissions": ["settings:view"]
+          },
+          {
+            "title": "menu.display",
+            "path": "/other/settings?tab=display",
             "component": "settings",
             "permissions": ["settings:view"]
           }
         ]
+      }
+    ]
+  },
+  {
+    "title": "menu.errors",
+    "path": "/errors",
+    "routes": [
+      {
+        "title": "menu.unauthorized",
+        "path": "/401",
+        "icon": "LockKeyhole",
+        "component": "unauthorized"
+      },
+      {
+        "title": "menu.forbidden",
+        "path": "/403",
+        "icon": "UserX",
+        "component": "forbidden"
+      },
+      {
+        "title": "menu.notFound",
+        "path": "/404",
+        "icon": "FileX",
+        "component": "not-found"
+      },
+      {
+        "title": "menu.serverError",
+        "path": "/500",
+        "icon": "ServerOff",
+        "component": "server-error"
+      },
+      {
+        "title": "menu.maintenance",
+        "path": "/503",
+        "icon": "Construction",
+        "component": "maintenance-error"
       }
     ]
   }

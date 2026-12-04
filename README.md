@@ -100,15 +100,15 @@ docs/                    # 架构与权限文档
 }
 ```
 
-| 字段                    | 说明                                                                |
-| ----------------------- | ------------------------------------------------------------------- |
-| `path`                  | 路由路径，可携带查询参数（如 `/settings?tab=preferences`）          |
-| `component`             | 页面名，对应 `src/pages/<name>/index.tsx` 或 `src/pages/<name>.tsx` |
-| `layout`                | 布局名，对应 `src/layouts/<name>.tsx`                               |
-| `redirect`              | 重定向目标；`path` 为 `/` 时作为 index 路由                         |
-| `title` / `icon`        | 菜单文案（i18n key）与图标（需在 `lib/icons.ts` 注册）              |
-| `hideInMenu`            | 不在侧边栏展示（如详情页）                                          |
-| `roles` / `permissions` | 访问控制，见下文权限体系                                            |
+| 字段                    | 说明                                                                                     |
+| ----------------------- | ---------------------------------------------------------------------------------------- |
+| `path`                  | 路由路径，可携带查询参数（如 `/settings?tab=preferences`）                               |
+| `component`             | 页面名，对应 `src/pages/<name>/index.tsx` 或 `src/pages/<name>.tsx`                      |
+| `layout`                | 布局名，对应 `src/layouts/<name>.tsx`；默认 `auth-layout`，设为 `"false"` 表示不使用布局 |
+| `redirect`              | 重定向目标；`path` 为 `/` 时作为 index 路由                                              |
+| `title` / `icon`        | 菜单文案（i18n key）与图标（需在 `lib/icons.ts` 注册）                                   |
+| `hideInMenu`            | 不在侧边栏展示（如详情页）                                                               |
+| `roles` / `permissions` | 访问控制，见下文权限体系                                                                 |
 
 **新增页面的完整步骤**：
 

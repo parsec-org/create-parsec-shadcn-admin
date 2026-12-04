@@ -18,6 +18,7 @@ import {
   Sun,
   UserRound,
   type LucideIcon,
+  ArrowUpRight,
 } from 'lucide-react'
 import { toast } from 'sonner'
 import { useIntl } from 'react-intl'
@@ -73,8 +74,24 @@ import {
 
 const config = routesConfig as AppRoute[]
 
+/**
+ * 菜单标题 key → 配置中的路径。
+ * 用户菜单等位置的跳转统一从此处取路径，避免把路由写死在组件里。
+ */
+const ROUTE_PATHS = (() => {
+  const paths = new Map<string, string>()
+  const walk = (items: AppRoute[]) => {
+    for (const item of items) {
+      if (item.title && item.path) paths.set(item.title, item.path)
+      if (item.routes) walk(item.routes)
+    }
+  }
+  walk(config)
+  return paths
+})()
+
 const navSecondary: { titleKey: string; icon: LucideIcon; href?: string }[] = [
-  { titleKey: 'sidebar.support', icon: LifeBuoy },
+  { titleKey: 'sidebar.shadcn', icon: LifeBuoy, href: 'https://ui.shadcn.com/' },
   {
     titleKey: 'sidebar.feedback',
     icon: MessageSquareMore,
@@ -111,7 +128,7 @@ export function AppSidebar({ ...props }: ComponentProps<typeof Sidebar>) {
       filterAccessibleRoutes(config, {
         role: user?.role,
         permissions: user?.permissions,
-      }).filter((item) => item.layout && item.routes && item.title),
+      }).filter((item) => item.routes && item.title),
     [user?.role, user?.permissions],
   )
 
@@ -121,6 +138,16 @@ export function AppSidebar({ ...props }: ComponentProps<typeof Sidebar>) {
   const roleLabel = user
     ? intl.formatMessage({ id: `role.${user.role}`, defaultMessage: user.role })
     : ''
+
+  /** 跳转到路由配置中对应标题的页面；未配置时退化为提示信息 */
+  const goToRoute = (titleKey: string) => {
+    const path = ROUTE_PATHS.get(titleKey)
+    if (path) {
+      navigate(path)
+      return
+    }
+    toast.info(intl.formatMessage({ id: titleKey }))
+  }
 
   /** 确认退出登录 */
   const handleLogout = async () => {
@@ -278,17 +305,24 @@ export function AppSidebar({ ...props }: ComponentProps<typeof Sidebar>) {
       </SidebarHeader>
 
       <SidebarContent>
-        {menuGroups.map((group) => (
-          <SidebarGroup key={group.title}>
-            <SidebarGroupLabel>{intl.formatMessage({ id: group.title! })}</SidebarGroupLabel>
-            <SidebarGroupContent>
-              <SidebarMenu>{renderItems(group.routes!)}</SidebarMenu>
-            </SidebarGroupContent>
-          </SidebarGroup>
-        ))}
+        {menuGroups.map((group) => {
+          const GroupIcon = resolveIcon(group.icon)
+          return (
+            <SidebarGroup key={group.title}>
+              <SidebarGroupLabel className="gap-2">
+                {GroupIcon ? <GroupIcon /> : null}
+                {intl.formatMessage({ id: group.title! })}
+              </SidebarGroupLabel>
+              <SidebarGroupContent>
+                <SidebarMenu>{renderItems(group.routes!)}</SidebarMenu>
+              </SidebarGroupContent>
+            </SidebarGroup>
+          )
+        })}
       </SidebarContent>
 
       <SidebarFooter>
+        <SidebarGroupLabel>Help</SidebarGroupLabel>
         {/* 次级导航 */}
         <SidebarMenu>
           {navSecondary.map((item) => {
@@ -300,6 +334,7 @@ export function AppSidebar({ ...props }: ComponentProps<typeof Sidebar>) {
                     <a href={item.href} target="_blank" rel="noreferrer">
                       <item.icon />
                       <span>{label}</span>
+                      <ArrowUpRight className="text-muted-foreground ml-auto size-4" />
                     </a>
                   </SidebarMenuButton>
                 ) : (
@@ -365,9 +400,7 @@ export function AppSidebar({ ...props }: ComponentProps<typeof Sidebar>) {
                   <Sparkles />
                   {intl.formatMessage({ id: 'user.upgrade' })}
                 </DropdownMenuItem>
-                <DropdownMenuItem
-                  onClick={() => toast.info(intl.formatMessage({ id: 'user.account' }))}
-                >
+                <DropdownMenuItem onClick={() => goToRoute('menu.account')}>
                   <UserRound />
                   {intl.formatMessage({ id: 'user.account' })}
                 </DropdownMenuItem>
@@ -377,9 +410,7 @@ export function AppSidebar({ ...props }: ComponentProps<typeof Sidebar>) {
                   <CreditCard />
                   {intl.formatMessage({ id: 'user.billing' })}
                 </DropdownMenuItem>
-                <DropdownMenuItem
-                  onClick={() => toast.info(intl.formatMessage({ id: 'user.notifications' }))}
-                >
+                <DropdownMenuItem onClick={() => goToRoute('menu.notifications')}>
                   <Bell />
                   {intl.formatMessage({ id: 'user.notifications' })}
                 </DropdownMenuItem>

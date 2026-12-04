@@ -8,8 +8,11 @@ export interface AppRoute {
   icon?: string
   /** 页面组件名，约定对应 src/pages/<name>/index.tsx */
   component?: string
-  /** 布局组件名，约定对应 src/layouts/<name>.tsx */
-  layout?: string
+  /**
+   * 布局组件名，约定对应 src/layouts/<name>.tsx。
+   * 不配置时默认使用 `auth-layout`；设为 `"false"`（或 false）表示不使用任何布局。
+   */
+  layout?: string | boolean
   /** 重定向地址（可选） */
   redirect?: string
   /** 是否在菜单中隐藏 */

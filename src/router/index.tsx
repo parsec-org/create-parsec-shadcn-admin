@@ -92,38 +92,73 @@ function collectRoutes(routes: AppRoute[]): RouteObject[] {
   return result
 }
 
+/** 默认布局：配置中未声明 layout 时使用 */
+const DEFAULT_LAYOUT = 'auth-layout'
+
+/**
+ * 解析布局名。
+ * 未配置时默认 `auth-layout`；`layout: "false"` / `layout: false` 表示不使用布局。
+ */
+function resolveLayoutName(layout?: string | boolean): string | null {
+  if (layout === false || layout === 'false') return null
+  if (!layout || layout === true) return DEFAULT_LAYOUT
+  return layout
+}
+
 /** 根据配置构建根布局的子路由 */
 function buildChildren(config: AppRoute[]): RouteObject[] {
   const children: RouteObject[] = []
 
-  // 独立页面（如登录页、403）
+  // 独立页面（不分组）：默认套用 auth-layout，配置 layout: "false" 时脱离布局
   for (const item of config) {
-    if (!item.routes && item.path && item.component) {
-      const Page = resolvePage(item.component)
-      if (Page) children.push({ path: item.path, element: <Page /> })
+    if (item.routes || !item.path || !item.component) continue
+
+    const Page = resolvePage(item.component)
+    if (!Page) continue
+
+    const layoutName = resolveLayoutName(item.layout)
+    if (!layoutName) {
+      children.push({ path: item.path, element: <Page /> })
+      continue
     }
+
+    const Layout = resolveLayout(layoutName)
+    children.push({
+      path: item.path,
+      element: Layout ? <Layout /> : undefined,
+      errorElement: <RouteError />,
+      children: [{ index: true, element: <Page /> }],
+    })
   }
 
-  // 布局路由（相同 path 的多个布局分组合并到同一布局下）
+  // 分组路由：按布局分桶，用「无 path 的布局路由」挂载子路由。
+  // 这样分组的 path 只用于菜单归组，不会成为子路由的父路径，
+  // 也就不会出现「绝对子路径 /401 不以父路径 /errors 开头」的报错。
   const layoutGroups = new Map<string, AppRoute[]>()
   for (const item of config) {
-    if (item.layout && item.routes) {
-      const key = item.path ?? '/'
-      if (!layoutGroups.has(key)) layoutGroups.set(key, [])
-      layoutGroups.get(key)!.push(item)
+    if (!item.routes) continue
+
+    const layoutName = resolveLayoutName(item.layout)
+    if (!layoutName) {
+      children.push(...collectRoutes(item.routes))
+      continue
     }
+
+    const groups = layoutGroups.get(layoutName) ?? []
+    groups.push(item)
+    layoutGroups.set(layoutName, groups)
   }
 
-  for (const [path, items] of layoutGroups) {
-    const Layout = resolveLayout(items[0].layout!)
+  for (const [layoutName, groups] of layoutGroups) {
+    const Layout = resolveLayout(layoutName)
     const layoutChildren: RouteObject[] = []
 
-    for (const item of items) {
-      layoutChildren.push(...collectRoutes(item.routes!))
+    for (const group of groups) {
+      layoutChildren.push(...collectRoutes(group.routes!))
     }
 
     children.push({
-      path,
+      // 不设置 path：作为布局路由，子路由各自使用配置中的绝对路径
       element: Layout ? <Layout /> : undefined,
       errorElement: <RouteError />,
       children: layoutChildren,
