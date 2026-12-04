@@ -1,0 +1,174 @@
+import type { User, UserInput } from '@/api/user'
+import { getRolePermissions } from '@/lib/permissions'
+import type { AuthUser, LoginResult } from '@/types/auth'
+import { createMockUser, findUser, listUsers, removeMockUser, updateMockUser } from './data/users'
+
+/** Mock 业务码 */
+export const MOCK_CODE = {
+  success: 0,
+  unauthorized: 40100,
+  notFound: 40400,
+} as const
+
+export interface MockRequest {
+  method: string
+  path: string
+  /** 查询参数 + 路径参数 */
+  params: Record<string, unknown>
+  body?: unknown
+  authorization?: string
+}
+
+export interface MockResponse {
+  code?: number
+  message?: string
+  data?: unknown
+  /** HTTP 状态码，默认 200；>= 400 时由 adapter 抛出 AxiosError */
+  status?: number
+}
+
+interface MockRoute {
+  method: string
+  pattern: string
+  handler: (request: MockRequest) => MockResponse | Promise<MockResponse>
+}
+
+const ROLE_NAMES: Record<string, string> = {
+  admin: '管理员',
+  editor: '编辑',
+  guest: '访客',
+}
+
+function resolveRole(email: string): string {
+  const normalized = email.trim().toLowerCase()
+  if (normalized.startsWith('guest')) return 'guest'
+  if (normalized.startsWith('editor')) return 'editor'
+  return 'admin'
+}
+
+function buildUser(role: string, email: string): AuthUser {
+  return {
+    id: `U-${role}`,
+    name: ROLE_NAMES[role] ?? role,
+    email,
+    role,
+    permissions: getRolePermissions(role),
+  }
+}
+
+function parseTokenRole(authorization?: string): string | null {
+  if (!authorization) return null
+  // 形如：Bearer mock-token.editor.1700000000000
+  const token = authorization.replace(/^Bearer\s+/i, '')
+  const [, role] = token.split('.')
+  return role ?? null
+}
+
+const routes: MockRoute[] = [
+  {
+    method: 'POST',
+    pattern: '/auth/login',
+    handler: ({ body }) => {
+      const { email = '', password = '' } = (body ?? {}) as { email?: string; password?: string }
+      if (!email || password.length < 6) {
+        return { code: MOCK_CODE.unauthorized, message: '邮箱或密码错误' }
+      }
+      const role = resolveRole(email)
+      const result: LoginResult = {
+        token: `mock-token.${role}.${Date.now()}`,
+        user: buildUser(role, email),
+      }
+      return { data: result }
+    },
+  },
+  {
+    method: 'GET',
+    pattern: '/auth/profile',
+    handler: ({ authorization }) => {
+      const role = parseTokenRole(authorization)
+      if (!role) {
+        return { code: MOCK_CODE.unauthorized, message: '登录已过期，请重新登录' }
+      }
+      return { data: buildUser(role, `${role}@example.com`) }
+    },
+  },
+  {
+    method: 'POST',
+    pattern: '/auth/logout',
+    handler: () => ({ data: null }),
+  },
+  {
+    method: 'GET',
+    pattern: '/users',
+    handler: ({ params }) => ({
+      data: listUsers({
+        page: Number(params.page ?? 1),
+        pageSize: Number(params.pageSize ?? 10),
+        keyword: String(params.keyword ?? ''),
+      }),
+    }),
+  },
+  {
+    method: 'GET',
+    pattern: '/users/:id',
+    handler: ({ params }) => {
+      const user = findUser(String(params.id))
+      return user ? { data: user } : { code: MOCK_CODE.notFound, message: '用户不存在' }
+    },
+  },
+  {
+    method: 'POST',
+    pattern: '/users',
+    handler: ({ body }) => ({ data: createMockUser(body as UserInput) }),
+  },
+  {
+    method: 'PUT',
+    pattern: '/users/:id',
+    handler: ({ params, body }) => {
+      const updated = updateMockUser(String(params.id), body as Partial<User>)
+      return updated ? { data: updated } : { code: MOCK_CODE.notFound, message: '用户不存在' }
+    },
+  },
+  {
+    method: 'DELETE',
+    pattern: '/users/:id',
+    handler: ({ params }) => {
+      const removed = removeMockUser(String(params.id))
+      return removed ? { data: null } : { code: MOCK_CODE.notFound, message: '用户不存在' }
+    },
+  },
+]
+
+/** 简易路径匹配，支持 `:param` 占位符 */
+function matchPath(pattern: string, pathname: string): Record<string, string> | null {
+  const patternSegments = pattern.split('/').filter(Boolean)
+  const pathSegments = pathname.split('/').filter(Boolean)
+  if (patternSegments.length !== pathSegments.length) return null
+
+  const params: Record<string, string> = {}
+  for (let i = 0; i < patternSegments.length; i++) {
+    const patternSegment = patternSegments[i]
+    const pathSegment = pathSegments[i]
+    if (patternSegment.startsWith(':')) {
+      params[patternSegment.slice(1)] = decodeURIComponent(pathSegment)
+      continue
+    }
+    if (patternSegment !== pathSegment) return null
+  }
+  return params
+}
+
+export interface MatchedMockRoute {
+  route: MockRoute
+  params: Record<string, string>
+}
+
+/** 查找匹配的 mock 路由，未命中返回 null（交由真实网络请求处理） */
+export function matchMockRoute(method: string, pathname: string): MatchedMockRoute | null {
+  for (const route of routes) {
+    if (route.method !== method) continue
+    const params = matchPath(route.pattern, pathname)
+    if (params) return { route, params }
+  }
+  return null
+}

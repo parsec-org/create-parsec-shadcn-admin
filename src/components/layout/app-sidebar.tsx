@@ -1,0 +1,382 @@
+import { useMemo, useState } from 'react'
+import type { ComponentProps, ReactNode } from 'react'
+import { NavLink, useLocation, useNavigate } from 'react-router-dom'
+import {
+  Bell,
+  Check,
+  ChevronRight,
+  ChevronsUpDown,
+  CreditCard,
+  Languages,
+  LaptopMinimal,
+  LifeBuoy,
+  LogOut,
+  MessageSquareMore,
+  Moon,
+  Rocket,
+  Sparkles,
+  Sun,
+  UserRound,
+} from 'lucide-react'
+import { toast } from 'sonner'
+import { useIntl } from 'react-intl'
+
+import { useTheme } from '@/hooks/use-theme'
+import { LOCALES, useI18n } from '@/i18n/context'
+import { resolveIcon } from '@/lib/icons'
+import { filterAccessibleRoutes } from '@/lib/route-access'
+import routesConfig from '@/router/routes.config.json'
+import type { AppRoute } from '@/router/types'
+import { useAuth } from '@/store/auth'
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from '@/components/ui/alert-dialog'
+import { Avatar, AvatarFallback } from '@/components/ui/avatar'
+import { buttonVariants } from '@/components/ui/button'
+import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible'
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuLabel,
+  DropdownMenuSeparator,
+  DropdownMenuSub,
+  DropdownMenuSubContent,
+  DropdownMenuSubTrigger,
+  DropdownMenuTrigger,
+} from '@/components/ui/dropdown-menu'
+import {
+  Sidebar,
+  SidebarContent,
+  SidebarFooter,
+  SidebarGroup,
+  SidebarGroupContent,
+  SidebarGroupLabel,
+  SidebarHeader,
+  SidebarMenu,
+  SidebarMenuButton,
+  SidebarMenuItem,
+  SidebarMenuSub,
+  SidebarMenuSubButton,
+  SidebarMenuSubItem,
+  SidebarRail,
+} from '@/components/ui/sidebar'
+
+const config = routesConfig as AppRoute[]
+
+const navSecondary = [
+  { titleKey: 'sidebar.support', icon: LifeBuoy },
+  { titleKey: 'sidebar.feedback', icon: MessageSquareMore },
+]
+
+export function AppSidebar({ ...props }: ComponentProps<typeof Sidebar>) {
+  const location = useLocation()
+  const navigate = useNavigate()
+  const intl = useIntl()
+  const { locale, setLocale } = useI18n()
+  const { theme, setTheme, resolvedTheme } = useTheme()
+  const { user, logout } = useAuth()
+  const [openItems, setOpenItems] = useState<Record<string, boolean>>({})
+  const [logoutOpen, setLogoutOpen] = useState(false)
+
+  // 布局分组（含子菜单的顶层项），按当前用户权限过滤菜单
+  const menuGroups = useMemo(
+    () =>
+      filterAccessibleRoutes(config, {
+        role: user?.role,
+        permissions: user?.permissions,
+      }).filter((item) => item.layout && item.routes && item.title),
+    [user?.role, user?.permissions],
+  )
+
+  const displayName = user?.name ?? 'Admin'
+  const displayEmail = user?.email ?? ''
+  const avatarText = user?.name?.slice(0, 2) ?? 'AD'
+  const roleLabel = user
+    ? intl.formatMessage({ id: `role.${user.role}`, defaultMessage: user.role })
+    : ''
+
+  /** 确认退出登录 */
+  const handleLogout = async () => {
+    await logout()
+    navigate('/login', { replace: true })
+  }
+
+  /** 判断链接（含查询参数）是否激活 */
+  const isPathActive = (url: string) => {
+    const [path, query] = url.split('?')
+    // 查询参数需精确匹配
+    if ((query ?? '') !== location.search.replace(/^\?/, '')) return false
+    // 路径：精确匹配，或作为父路径前缀匹配（如 /users 匹配 /users/123）
+    return location.pathname === path || location.pathname.startsWith(`${path}/`)
+  }
+
+  /** 递归渲染菜单项 */
+  const renderItems = (items: AppRoute[]): ReactNode =>
+    items.map((item) => {
+      // 重定向配置项不展示在菜单中
+      if (item.redirect) return null
+
+      // 有子菜单：可折叠
+      if (item.routes && item.routes.length > 0) {
+        return (
+          <Collapsible
+            key={item.title}
+            asChild
+            className="group/collapsible"
+            open={openItems[item.title!] ?? item.routes.some((sub) => isPathActive(sub.path!))}
+            onOpenChange={(open) => setOpenItems((prev) => ({ ...prev, [item.title!]: open }))}
+          >
+            <SidebarMenuItem>
+              <CollapsibleTrigger asChild>
+                <SidebarMenuButton tooltip={intl.formatMessage({ id: item.title! })}>
+                  {(() => {
+                    const Icon = resolveIcon(item.icon)
+                    return Icon ? <Icon /> : null
+                  })()}
+                  <span>{intl.formatMessage({ id: item.title! })}</span>
+                  <ChevronRight className="ml-auto transition-transform duration-200 group-data-[state=open]/collapsible:rotate-90" />
+                </SidebarMenuButton>
+              </CollapsibleTrigger>
+              <CollapsibleContent>
+                <SidebarMenuSub>
+                  {item.routes
+                    .filter((sub) => !sub.redirect && !sub.hideInMenu && sub.title)
+                    .map((sub) => (
+                      <SidebarMenuSubItem key={sub.title}>
+                        <SidebarMenuSubButton asChild isActive={isPathActive(sub.path!)}>
+                          <NavLink to={sub.path!}>
+                            <span>{intl.formatMessage({ id: sub.title! })}</span>
+                          </NavLink>
+                        </SidebarMenuSubButton>
+                      </SidebarMenuSubItem>
+                    ))}
+                </SidebarMenuSub>
+              </CollapsibleContent>
+            </SidebarMenuItem>
+          </Collapsible>
+        )
+      }
+
+      // 叶子菜单：直接链接
+      if (item.path && item.title && !item.hideInMenu) {
+        const Icon = resolveIcon(item.icon)
+        return (
+          <SidebarMenuItem key={item.title}>
+            <SidebarMenuButton
+              asChild
+              isActive={isPathActive(item.path)}
+              tooltip={intl.formatMessage({ id: item.title! })}
+            >
+              <NavLink to={item.path}>
+                {Icon ? <Icon /> : null}
+                <span>{intl.formatMessage({ id: item.title! })}</span>
+              </NavLink>
+            </SidebarMenuButton>
+          </SidebarMenuItem>
+        )
+      }
+
+      return null
+    })
+
+  return (
+    <Sidebar collapsible="icon" {...props}>
+      {/* 品牌标识 */}
+      <SidebarHeader>
+        <SidebarMenu>
+          <SidebarMenuItem>
+            <SidebarMenuButton size="lg">
+              <div className="bg-sidebar-primary text-sidebar-primary-foreground flex aspect-square size-8 items-center justify-center rounded-lg">
+                <Rocket className="size-4" />
+              </div>
+              <div className="grid flex-1 text-left text-sm leading-tight">
+                <span className="truncate font-semibold">
+                  {intl.formatMessage({ id: 'sidebar.brand' })}
+                </span>
+                <span className="truncate text-xs">
+                  {intl.formatMessage({ id: 'sidebar.edition' })}
+                </span>
+              </div>
+            </SidebarMenuButton>
+          </SidebarMenuItem>
+        </SidebarMenu>
+      </SidebarHeader>
+
+      <SidebarContent>
+        {menuGroups.map((group) => (
+          <SidebarGroup key={group.title}>
+            <SidebarGroupLabel>{intl.formatMessage({ id: group.title! })}</SidebarGroupLabel>
+            <SidebarGroupContent>
+              <SidebarMenu>{renderItems(group.routes!)}</SidebarMenu>
+            </SidebarGroupContent>
+          </SidebarGroup>
+        ))}
+      </SidebarContent>
+
+      <SidebarFooter>
+        {/* 次级导航 */}
+        <SidebarMenu>
+          {navSecondary.map((item) => {
+            const label = intl.formatMessage({ id: item.titleKey })
+            return (
+              <SidebarMenuItem key={item.titleKey}>
+                <SidebarMenuButton tooltip={label} onClick={() => toast.info(label)}>
+                  <item.icon />
+                  <span>{label}</span>
+                </SidebarMenuButton>
+              </SidebarMenuItem>
+            )
+          })}
+        </SidebarMenu>
+
+        {/* 用户信息 */}
+        <SidebarMenu>
+          <SidebarMenuItem>
+            <DropdownMenu>
+              <DropdownMenuTrigger asChild>
+                <SidebarMenuButton
+                  size="lg"
+                  className="data-[state=open]:bg-sidebar-accent data-[state=open]:text-sidebar-accent-foreground focus-visible:ring-0"
+                >
+                  <Avatar className="size-8 rounded-lg">
+                    <AvatarFallback className="rounded-lg">{avatarText}</AvatarFallback>
+                  </Avatar>
+                  <div className="grid flex-1 text-left text-sm leading-tight">
+                    <span className="truncate font-semibold">{displayName}</span>
+                    <span className="truncate text-xs">{displayEmail}</span>
+                  </div>
+                  <ChevronsUpDown className="ml-auto size-4" />
+                </SidebarMenuButton>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent
+                className="w-56 rounded-lg"
+                side="right"
+                align="end"
+                sideOffset={4}
+              >
+                <DropdownMenuLabel className="p-0 font-normal">
+                  <div className="flex items-center gap-2 px-1 py-1.5 text-left text-sm">
+                    <Avatar className="size-8 rounded-lg">
+                      <AvatarFallback className="rounded-lg">{avatarText}</AvatarFallback>
+                    </Avatar>
+                    <div className="grid flex-1 text-left text-sm leading-tight">
+                      <span className="truncate font-semibold">{displayName}</span>
+                      <span className="truncate text-xs">
+                        {displayEmail}
+                        {roleLabel ? ` · ${roleLabel}` : ''}
+                      </span>
+                    </div>
+                  </div>
+                </DropdownMenuLabel>
+                <DropdownMenuSeparator />
+                <DropdownMenuItem
+                  onClick={() => toast.info(intl.formatMessage({ id: 'user.upgrade' }))}
+                >
+                  <Sparkles />
+                  {intl.formatMessage({ id: 'user.upgrade' })}
+                </DropdownMenuItem>
+                <DropdownMenuItem
+                  onClick={() => toast.info(intl.formatMessage({ id: 'user.account' }))}
+                >
+                  <UserRound />
+                  {intl.formatMessage({ id: 'user.account' })}
+                </DropdownMenuItem>
+                <DropdownMenuItem
+                  onClick={() => toast.info(intl.formatMessage({ id: 'user.billing' }))}
+                >
+                  <CreditCard />
+                  {intl.formatMessage({ id: 'user.billing' })}
+                </DropdownMenuItem>
+                <DropdownMenuItem
+                  onClick={() => toast.info(intl.formatMessage({ id: 'user.notifications' }))}
+                >
+                  <Bell />
+                  {intl.formatMessage({ id: 'user.notifications' })}
+                </DropdownMenuItem>
+                <DropdownMenuSeparator />
+                <DropdownMenuSub>
+                  <DropdownMenuSubTrigger className="flex items-center gap-2">
+                    {resolvedTheme === 'dark' ? (
+                      <Moon className="text-muted-foreground size-4" />
+                    ) : (
+                      <Sun className="text-muted-foreground size-4" />
+                    )}
+                    {intl.formatMessage({ id: 'user.theme' })}
+                  </DropdownMenuSubTrigger>
+                  <DropdownMenuSubContent>
+                    <DropdownMenuItem onClick={() => setTheme('light')}>
+                      <Sun />
+                      {intl.formatMessage({ id: 'theme.light' })}
+                      {theme === 'light' && <Check className="ml-auto" />}
+                    </DropdownMenuItem>
+                    <DropdownMenuItem onClick={() => setTheme('dark')}>
+                      <Moon />
+                      {intl.formatMessage({ id: 'theme.dark' })}
+                      {theme === 'dark' && <Check className="ml-auto" />}
+                    </DropdownMenuItem>
+                    <DropdownMenuItem onClick={() => setTheme('system')}>
+                      <LaptopMinimal />
+                      {intl.formatMessage({ id: 'theme.system' })}
+                      {theme === 'system' && <Check className="ml-auto" />}
+                    </DropdownMenuItem>
+                  </DropdownMenuSubContent>
+                </DropdownMenuSub>
+                <DropdownMenuSub>
+                  <DropdownMenuSubTrigger className="flex items-center gap-2">
+                    <Languages className="text-muted-foreground size-4" />
+                    {intl.formatMessage({ id: 'user.language' })}
+                  </DropdownMenuSubTrigger>
+                  <DropdownMenuSubContent>
+                    {LOCALES.map((item) => (
+                      <DropdownMenuItem key={item.value} onClick={() => setLocale(item.value)}>
+                        {item.label}
+                        {locale === item.value && <Check className="ml-auto" />}
+                      </DropdownMenuItem>
+                    ))}
+                  </DropdownMenuSubContent>
+                </DropdownMenuSub>
+                <DropdownMenuSeparator />
+                <DropdownMenuItem variant="destructive" onClick={() => setLogoutOpen(true)}>
+                  <LogOut />
+                  {intl.formatMessage({ id: 'user.logout' })}
+                </DropdownMenuItem>
+              </DropdownMenuContent>
+            </DropdownMenu>
+          </SidebarMenuItem>
+        </SidebarMenu>
+      </SidebarFooter>
+
+      {/* 退出登录确认弹窗 */}
+      <AlertDialog open={logoutOpen} onOpenChange={setLogoutOpen}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>{intl.formatMessage({ id: 'logout.title' })}</AlertDialogTitle>
+            <AlertDialogDescription>
+              {intl.formatMessage({ id: 'logout.description' })}
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>{intl.formatMessage({ id: 'logout.cancel' })}</AlertDialogCancel>
+            <AlertDialogAction
+              className={buttonVariants({ variant: 'destructive' })}
+              onClick={handleLogout}
+            >
+              {intl.formatMessage({ id: 'logout.confirm' })}
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
+
+      {/* 点击侧边栏边缘可折叠 */}
+      <SidebarRail />
+    </Sidebar>
+  )
+}

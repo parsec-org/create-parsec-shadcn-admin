@@ -1,0 +1,80 @@
+[
+  {
+    "path": "/login",
+    "component": "login"
+  },
+  {
+    "path": "/403",
+    "component": "forbidden"
+  },
+  {
+    "title": "menu.platform",
+    "path": "/",
+    "layout": "auth-layout",
+    "routes": [
+      { "path": "/", "redirect": "/dashboard" },
+      {
+        "title": "menu.dashboard",
+        "icon": "LayoutDashboard",
+        "routes": [
+          {
+            "title": "menu.overview",
+            "path": "/dashboard",
+            "component": "dashboard",
+            "permissions": ["dashboard:view"]
+          },
+          {
+            "title": "menu.analytics",
+            "path": "/analytics",
+            "component": "analytics",
+            "permissions": ["analytics:view"]
+          }
+        ]
+      },
+      {
+        "title": "menu.users",
+        "icon": "Users",
+        "permissions": ["user:view"],
+        "routes": [
+          {
+            "title": "menu.userList",
+            "path": "/users",
+            "component": "users",
+            "permissions": ["user:view"]
+          },
+          {
+            "title": "menu.userDetail",
+            "path": "/users/:id",
+            "component": "users/user-detail",
+            "hideInMenu": true,
+            "permissions": ["user:view"]
+          }
+        ]
+      },
+      {
+        "title": "menu.settings",
+        "icon": "Settings",
+        "routes": [
+          {
+            "title": "menu.profile",
+            "path": "/settings",
+            "component": "settings",
+            "permissions": ["settings:view"]
+          },
+          {
+            "title": "menu.preferences",
+            "path": "/settings?tab=preferences",
+            "component": "settings",
+            "permissions": ["settings:view"]
+          },
+          {
+            "title": "menu.notifications",
+            "path": "/settings?tab=notifications",
+            "component": "settings",
+            "permissions": ["settings:view"]
+          }
+        ]
+      }
+    ]
+  }
+]

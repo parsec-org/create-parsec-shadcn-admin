@@ -1,0 +1,210 @@
+/** English messages */
+const enUS: Record<string, string> = {
+  // Common
+  'common.cancel': 'Cancel',
+  'common.save': 'Save Changes',
+  'common.saveSettings': 'Save Settings',
+  'common.search': 'Search',
+  'common.back': 'Back',
+  'common.backHome': 'Back to Home',
+  'common.backPrev': 'Go Back',
+  'common.total': '{total} items in total',
+  'common.pageSize': 'Rows per page',
+  'common.prevPage': 'Previous',
+  'common.nextPage': 'Next',
+  'common.actions': 'Actions',
+  'common.refresh': 'Refresh',
+
+  // Sidebar / Brand
+  'sidebar.brand': 'Parsec Admin',
+  'sidebar.edition': 'Enterprise',
+  'sidebar.support': 'Support',
+  'sidebar.feedback': 'Feedback',
+
+  // Menu
+  'menu.platform': 'Platform',
+  'menu.dashboard': 'Dashboard',
+  'menu.overview': 'Overview',
+  'menu.analytics': 'Analytics',
+  'menu.users': 'User Management',
+  'menu.userList': 'User List',
+  'menu.userDetail': 'User Detail',
+  'menu.settings': 'Settings',
+  'menu.profile': 'Profile',
+  'menu.preferences': 'Preferences',
+  'menu.notifications': 'Notifications',
+
+  // User menu
+  'user.upgrade': 'Upgrade to Pro',
+  'user.account': 'Account',
+  'user.billing': 'Billing',
+  'user.notifications': 'Notifications',
+  'user.theme': 'Theme',
+  'user.language': 'Language',
+  'user.logout': 'Sign out',
+
+  // Theme
+  'theme.light': 'Light',
+  'theme.dark': 'Dark',
+  'theme.system': 'System',
+
+  // Locale
+  'locale.zh-CN': '简体中文',
+  'locale.en-US': 'English',
+
+  // Logout confirm
+  'logout.title': 'Sign out',
+  'logout.description':
+    'Are you sure you want to sign out? You will need to sign in again to access your account.',
+  'logout.cancel': 'Cancel',
+  'logout.confirm': 'Sign out',
+
+  // Login
+  'login.title': 'Sign in to your account',
+  'login.subtitle': 'Enter your email to sign in to your account',
+  'login.email': 'Email',
+  'login.password': 'Password',
+  'login.forgot': 'Forgot password?',
+  'login.submit': 'Sign in',
+  'login.submitting': 'Signing in...',
+  'login.orContinue': 'Or continue with',
+  'login.github': 'Sign in with GitHub',
+  'login.noAccount': "Don't have an account?",
+  'login.register': 'Sign up',
+  'login.success': 'Signed in successfully',
+  'login.resetPassword': 'Reset password (demo)',
+  'login.githubDemo': 'GitHub sign in (demo)',
+  'login.registerDemo': 'Sign up (demo)',
+  'login.emailRequired': 'Please enter your email',
+  'login.emailInvalid': 'Invalid email address',
+  'login.passwordRequired': 'Please enter your password',
+  'login.passwordMin': 'Password must be at least 6 characters',
+  'login.demoHint':
+    'Demo accounts: admin@ / editor@ / guest@example.com, any password with 6+ characters',
+
+  // Dashboard
+  'dashboard.totalRevenue': 'Total Revenue',
+  'dashboard.orders': 'Orders',
+  'dashboard.newUsers': 'New Users',
+  'dashboard.avgOrderValue': 'Avg. Order Value',
+  'dashboard.vsLastMonth': 'vs last month',
+  'dashboard.revenueTrend': 'Revenue Trend',
+  'dashboard.revenueTrendDesc': 'Revenue and orders over the last 12 months',
+  'dashboard.revenue': 'Revenue',
+  'dashboard.categorySales': 'Category Sales',
+  'dashboard.categorySalesDesc': 'Sales comparison by category',
+  'dashboard.sales': 'Sales',
+  'dashboard.channelDistribution': 'Channel Distribution',
+  'dashboard.channelDistributionDesc': 'Traffic source share',
+  'chart.month': '{month}',
+  'dashboard.category.electronics': 'Electronics',
+  'dashboard.category.clothing': 'Clothing',
+  'dashboard.category.home': 'Home',
+  'dashboard.category.food': 'Food',
+  'dashboard.category.beauty': 'Beauty',
+  'dashboard.channel.search': 'Search Engine',
+  'dashboard.channel.social': 'Social Media',
+  'dashboard.channel.direct': 'Direct',
+  'dashboard.channel.email': 'Email Marketing',
+
+  // Analytics
+  'analytics.trafficTrend': 'Traffic Trend',
+  'analytics.trafficTrendDesc': 'PV / UV over the last 12 months',
+  'analytics.pv': 'Page Views',
+  'analytics.uv': 'Unique Visitors',
+  'analytics.funnel': 'Conversion Funnel',
+  'analytics.funnelDesc': 'Conversion at each key stage',
+  'analytics.people': 'Users',
+  'analytics.step.visit': 'Visit',
+  'analytics.step.register': 'Register',
+  'analytics.step.trial': 'Trial',
+  'analytics.step.pay': 'Pay',
+
+  // User management
+  'users.title': 'User Management',
+  'users.description': 'Manage user accounts in the system',
+  'users.create': 'New User',
+  'users.searchPlaceholder': 'Search name / email / role...',
+  'users.empty': 'No matching users found',
+  'users.col.user': 'User',
+  'users.col.role': 'Role',
+  'users.col.status': 'Status',
+  'users.col.createdAt': 'Created At',
+  'users.status.active': 'Active',
+  'users.status.disabled': 'Disabled',
+  'users.viewDetail': 'View Detail',
+  'users.edit': 'Edit',
+  'users.resetPassword': 'Reset Password',
+  'users.delete': 'Delete',
+  'users.deleted': 'User "{name}" deleted',
+  'users.createDemo': 'New user (demo)',
+  'users.editDemo': 'Edit "{name}" (demo)',
+  'users.resetDemo': 'Reset password (demo)',
+  'users.loadError': 'Failed to load users, please try again later',
+
+  // User detail
+  'userDetail.title': 'User Detail',
+  'userDetail.userId': 'User ID: {id}',
+  'userDetail.notFound': 'User not found',
+  'userDetail.backToList': 'Back to List',
+  'userDetail.email': 'Email',
+  'userDetail.role': 'Role',
+  'userDetail.status': 'Status',
+  'userDetail.createdAt': 'Created At',
+  'userDetail.id': 'User ID',
+
+  // Settings
+  'settings.title': 'Settings',
+  'settings.description': 'Manage your profile and preferences',
+  'settings.tab.profile': 'Profile',
+  'settings.tab.preferences': 'Preferences',
+  'settings.tab.notifications': 'Notifications',
+  'settings.name': 'Name',
+  'settings.email': 'Email',
+  'settings.bio': 'Bio',
+  'settings.bioPlaceholder': 'Tell us about yourself...',
+  'settings.saved.profile': 'Profile saved',
+  'settings.language': 'Language',
+  'settings.languagePlaceholder': 'Select language',
+  'settings.timezone': 'Time Zone',
+  'settings.timezonePlaceholder': 'Select time zone',
+  'settings.timezone.gmt8': 'GMT+8 (Beijing)',
+  'settings.timezone.gmt0': 'GMT+0 (London)',
+  'settings.timezone.gmtMinus5': 'GMT-5 (New York)',
+  'settings.saved.preferences': 'Preferences saved',
+  'settings.notify.email': 'Email Notifications',
+  'settings.notify.sms': 'SMS Notifications',
+  'settings.notify.system': 'System Announcements',
+  'settings.notify.security': 'Security Alerts',
+  'settings.saved.notifications': 'Notification settings saved',
+
+  // Error pages
+  'error.forbidden': "Sorry, you don't have permission to access this page",
+  'error.notFound': 'Sorry, the page you visited does not exist',
+  'error.notFoundDescription': 'Please check the URL or go back to the home page',
+  'error.boundaryTitle': 'Something went wrong',
+  'error.boundaryDescription':
+    'Sorry, an error occurred while rendering this page. You can retry or go back home.',
+  'error.retry': 'Retry',
+
+  // Request errors
+  'error.requestFailed': 'Request failed',
+  'error.network': 'Network error',
+  'error.unauthorized': 'Session expired, please sign in again',
+  'error.forbiddenRequest': 'No permission to access this resource',
+  'error.notFoundRequest': 'The requested resource does not exist',
+  'error.server': 'Server error, please try again later',
+
+  // Pagination
+  'pagination.label': 'Pagination',
+  'pagination.more': 'More pages',
+  'pagination.moreShort': 'More',
+
+  // Roles
+  'role.admin': 'Admin',
+  'role.editor': 'Editor',
+  'role.guest': 'Guest',
+  'role.operator': 'Operator',
+}
+
+export default enUS
