@@ -39,7 +39,7 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from '@/components/ui/alert-dialog'
-import { Avatar, AvatarFallback } from '@/components/ui/avatar'
+import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar'
 import { buttonVariants } from '@/components/ui/button'
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible'
 import {
@@ -262,6 +262,9 @@ export function AppSidebar({ ...props }: ComponentProps<typeof Sidebar>) {
                   className="data-[state=open]:bg-sidebar-accent data-[state=open]:text-sidebar-accent-foreground focus-visible:ring-0"
                 >
                   <Avatar className="size-8 rounded-lg">
+                    {user?.avatar ? (
+                      <AvatarImage src={user.avatar} alt={displayName} className="rounded-lg" />
+                    ) : null}
                     <AvatarFallback className="rounded-lg">{avatarText}</AvatarFallback>
                   </Avatar>
                   <div className="grid flex-1 text-left text-sm leading-tight">
@@ -280,6 +283,9 @@ export function AppSidebar({ ...props }: ComponentProps<typeof Sidebar>) {
                 <DropdownMenuLabel className="p-0 font-normal">
                   <div className="flex items-center gap-2 px-1 py-1.5 text-left text-sm">
                     <Avatar className="size-8 rounded-lg">
+                      {user?.avatar ? (
+                        <AvatarImage src={user.avatar} alt={displayName} className="rounded-lg" />
+                      ) : null}
                       <AvatarFallback className="rounded-lg">{avatarText}</AvatarFallback>
                     </Avatar>
                     <div className="grid flex-1 text-left text-sm leading-tight">

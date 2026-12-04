@@ -19,6 +19,15 @@ export interface ApiResponse<T = unknown> {
 /** 业务成功状态码（按团队后端约定调整） */
 const SUCCESS_CODES = [0, 200]
 
+/**
+ * 是否跳过业务码校验、仅信任 HTTP 状态码。
+ * Apifox 等「只描述 schema」的在线 Mock 会给 code / message 生成随机值
+ * （实测 code 会在 0 / 200 / 40100 / 40400 之间随机），业务码不可用，
+ * 联调时可临时开启 VITE_API_TRUST_HTTP_STATUS=true 走通流程。
+ * 生产环境必须关闭：否则真实的业务失败会被当作成功。
+ */
+const TRUST_HTTP_STATUS = import.meta.env.VITE_API_TRUST_HTTP_STATUS === 'true'
+
 /** 401 并发去重：避免多个请求同时触发多次跳转 */
 let unauthorizedHandled = false
 
@@ -73,6 +82,8 @@ service.interceptors.response.use(
   (response) => {
     doneProgress()
     unauthorizedHandled = false
+
+    if (TRUST_HTTP_STATUS) return response
 
     const res = response.data as ApiResponse
     if (!SUCCESS_CODES.includes(res.code)) {

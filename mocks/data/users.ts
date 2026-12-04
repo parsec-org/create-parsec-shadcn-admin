@@ -52,18 +52,30 @@ const givenNames = [
   '桂英',
 ]
 
+/** 本地时间格式化为 `YYYY-MM-DD HH:mm:ss`，与后端 createdAt 保持一致 */
+function formatDateTime(date: Date): string {
+  const pad = (value: number) => String(value).padStart(2, '0')
+  return [
+    `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`,
+    `${pad(date.getHours())}:${pad(date.getMinutes())}:${pad(date.getSeconds())}`,
+  ].join(' ')
+}
+
 let mockUsers: User[] = Array.from({ length: 46 }, (_, i) => {
   const surname = surnames[i % surnames.length]
   const given = givenNames[(i * 7) % givenNames.length]
   const month = String((i % 12) + 1).padStart(2, '0')
   const day = String((i % 28) + 1).padStart(2, '0')
+  const hour = String((i * 3) % 24).padStart(2, '0')
+  const minute = String((i * 11) % 60).padStart(2, '0')
+  const second = String((i * 7) % 60).padStart(2, '0')
   return {
     id: `U${String(i + 1).padStart(3, '0')}`,
     name: surname + given,
     email: `user${i + 1}@example.com`,
     role: roles[i % roles.length],
     status: (i % 4 === 0 ? 'disabled' : 'active') as User['status'],
-    createdAt: `2025-${month}-${day}`,
+    createdAt: `2025-${month}-${day} ${hour}:${minute}:${second}`,
   }
 })
 
@@ -97,7 +109,7 @@ export function createMockUser(input: Omit<User, 'id' | 'createdAt'>): User {
   const user: User = {
     id,
     ...input,
-    createdAt: new Date().toISOString().slice(0, 10),
+    createdAt: formatDateTime(new Date()),
   }
   mockUsers = [user, ...mockUsers]
   return user

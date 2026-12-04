@@ -1,13 +1,15 @@
 import { http } from '@/lib/axios'
 import type { PageParams, PageResult } from '@/types/api'
 
-/** 用户实体 */
+/** 用户实体（字段以后端 /users 返回为准） */
 export interface User {
   id: string
   name: string
   email: string
+  /** 角色编码；后端可能返回内置角色以外的值，展示时不要直接当 i18n key 用 */
   role: string
   status: 'active' | 'disabled'
+  /** 创建时间，格式 `YYYY-MM-DD HH:mm:ss` */
   createdAt: string
 }
 

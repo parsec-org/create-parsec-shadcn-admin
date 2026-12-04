@@ -53,6 +53,8 @@ function buildUser(role: string, email: string): AuthUser {
     email,
     role,
     permissions: getRolePermissions(role),
+    // 与云端 API 对齐：/auth/login 与 /auth/profile 均返回头像
+    avatar: `https://api.dicebear.com/9.x/initials/svg?seed=${encodeURIComponent(email)}`,
   }
 }
 

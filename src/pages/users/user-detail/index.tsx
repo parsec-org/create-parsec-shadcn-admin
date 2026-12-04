@@ -83,7 +83,7 @@ export default function UserDetailPage() {
   const statusText = intl.formatMessage({
     id: user.status === 'active' ? 'users.status.active' : 'users.status.disabled',
   })
-  const roleText = intl.formatMessage({ id: `role.${user.role}` })
+  const roleText = intl.formatMessage({ id: `role.${user.role}`, defaultMessage: user.role })
 
   return (
     <div className="flex flex-col gap-4">

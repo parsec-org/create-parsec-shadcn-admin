@@ -20,11 +20,18 @@ export default defineConfig(({ mode }) => {
       port: 5173,
       open: false,
       // 配置 VITE_PROXY_TARGET 后，本地请求转发到真实后端（Mock 关闭时使用）
+      // 注意：Vite 代理会把 target 的 pathname 与请求路径直接拼接（prependPath 默认开启），
+      // 因此需要剥掉 VITE_API_BASE_URL 前缀，避免转发成 <target>/api/xxx 而 404。
+      // 若真实后端的接口确实挂在 /api 下，删除下面的 rewrite 即可。
       proxy: proxyTarget
         ? {
             [apiBase]: {
               target: proxyTarget,
               changeOrigin: true,
+              rewrite: (requestPath) =>
+                requestPath.startsWith(apiBase)
+                  ? requestPath.slice(apiBase.length) || '/'
+                  : requestPath,
             },
           }
         : undefined,

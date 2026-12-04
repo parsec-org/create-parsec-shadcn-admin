@@ -3,7 +3,7 @@ import type { ReactNode } from 'react'
 
 import { getProfile, login as loginRequest, logout as logoutRequest } from '@/api/auth'
 import { AUTH_UNAUTHORIZED_EVENT, clearToken, getToken, setToken } from '@/lib/auth'
-import { hasPermission as checkPermission, hasRole as checkRole } from '@/lib/permissions'
+import { hasPermission as checkPermission, hasRole as checkRole, WILDCARD } from '@/lib/permissions'
 import { queryClient } from '@/lib/query-client'
 import type { AuthUser, LoginParams } from '@/types/auth'
 
@@ -22,6 +22,19 @@ export interface AuthContextValue {
 const AuthContext = createContext<AuthContextValue | null>(null)
 
 /**
+ * 是否忽略后端下发的 permissions、按全权限处理。
+ * Apifox 等「只描述 schema」的在线 Mock 会给 role / permissions 生成随机值，
+ * 导致所有带权限码的路由被拦截到 403；联调时可临时开启
+ * VITE_API_GRANT_ALL_PERMISSIONS=true。真实后端请务必关闭。
+ */
+const GRANT_ALL_PERMISSIONS = import.meta.env.VITE_API_GRANT_ALL_PERMISSIONS === 'true'
+
+/** 按开关归一化登录用户（权限放宽时下发通配符） */
+function normalizeUser(user: AuthUser): AuthUser {
+  return GRANT_ALL_PERMISSIONS ? { ...user, permissions: [WILDCARD] } : user
+}
+
+/**
  * 全局登录态：持有可能的用户信息 / 角色 / 权限码。
  * - 首次挂载若有本地 token，则拉取 profile 恢复会话
  * - 监听 401 事件，同步清理内存状态与查询缓存
@@ -37,7 +50,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     getProfile()
       .then((profile) => {
         if (cancelled) return
-        setUser(profile)
+        setUser(normalizeUser(profile))
         setStatus('authenticated')
       })
       .catch(() => {
@@ -65,7 +78,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const login = useCallback(async (params: LoginParams) => {
     const result = await loginRequest(params)
     setToken(result.token)
-    setUser(result.user)
+    setUser(normalizeUser(result.user))
     setStatus('authenticated')
     // 切换账号时丢弃上一个账号的缓存数据
     queryClient.clear()

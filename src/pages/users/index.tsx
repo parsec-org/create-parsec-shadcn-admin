@@ -130,7 +130,12 @@ export default function UsersPage() {
         accessorKey: 'role',
         header: intl.formatMessage({ id: 'users.col.role' }),
         size: 120,
-        cell: ({ row }) => intl.formatMessage({ id: `role.${row.original.role}` }),
+        // 后端可能返回内置角色以外的编码，缺翻译时回退为原始值
+        cell: ({ row }) =>
+          intl.formatMessage({
+            id: `role.${row.original.role}`,
+            defaultMessage: row.original.role,
+          }),
       },
       {
         accessorKey: 'status',
