@@ -17,6 +17,7 @@ import {
   Sparkles,
   Sun,
   UserRound,
+  type LucideIcon,
 } from 'lucide-react'
 import { toast } from 'sonner'
 import { useIntl } from 'react-intl'
@@ -71,9 +72,14 @@ import {
 
 const config = routesConfig as AppRoute[]
 
-const navSecondary = [
+const navSecondary: { titleKey: string; icon: LucideIcon; href?: string }[] = [
   { titleKey: 'sidebar.support', icon: LifeBuoy },
-  { titleKey: 'sidebar.feedback', icon: MessageSquareMore },
+  {
+    titleKey: 'sidebar.feedback',
+    icon: MessageSquareMore,
+    // 意见反馈：新窗口打开 GitHub Issues
+    href: 'https://github.com/parsec-org/create-parsec-shadcn-admin/issues',
+  },
 ]
 
 export function AppSidebar({ ...props }: ComponentProps<typeof Sidebar>) {
@@ -228,10 +234,19 @@ export function AppSidebar({ ...props }: ComponentProps<typeof Sidebar>) {
             const label = intl.formatMessage({ id: item.titleKey })
             return (
               <SidebarMenuItem key={item.titleKey}>
-                <SidebarMenuButton tooltip={label} onClick={() => toast.info(label)}>
-                  <item.icon />
-                  <span>{label}</span>
-                </SidebarMenuButton>
+                {item.href ? (
+                  <SidebarMenuButton asChild tooltip={label}>
+                    <a href={item.href} target="_blank" rel="noreferrer">
+                      <item.icon />
+                      <span>{label}</span>
+                    </a>
+                  </SidebarMenuButton>
+                ) : (
+                  <SidebarMenuButton tooltip={label} onClick={() => toast.info(label)}>
+                    <item.icon />
+                    <span>{label}</span>
+                  </SidebarMenuButton>
+                )}
               </SidebarMenuItem>
             )
           })}
