@@ -52,7 +52,9 @@ function findTrail(
   for (const item of routes) {
     // 分组层级优先使用 redirect 配置，其次第一个叶子页面
     const url = item.path ?? (item.routes ? findGroupUrl(item.routes) : undefined)
-    const next = [...trail, { title: item.title!, url }]
+    // 无 title 的节点（如 `{ path: "/", redirect: "/dashboard" }`）不进入面包屑，
+    // 否则会带着 undefined 的 title 渲染，导致 intl.formatMessage 抛错
+    const next = item.title ? [...trail, { title: item.title, url }] : trail
     if (item.routes) {
       const found = findTrail(item.routes, pathname, search, next)
       if (found) return found
