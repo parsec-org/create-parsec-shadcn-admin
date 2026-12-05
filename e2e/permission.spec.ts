@@ -8,7 +8,7 @@ test('访客不可见用户管理菜单，直接访问被拦截到 403', async (
   await expect(page.getByText('用户管理')).toHaveCount(0)
 
   await page.goto('/users')
-  await expect(page).toHaveURL(/\/403$/)
+  await expect(page).toHaveURL(/\/forbidden$/)
   await expect(page.getByText('403', { exact: true })).toBeVisible()
 })
 

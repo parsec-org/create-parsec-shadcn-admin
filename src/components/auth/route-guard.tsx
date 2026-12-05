@@ -29,7 +29,7 @@ export function RouteGuard({ route, children }: { route: AppRoute; children: Rea
         : undefined,
       metadata: { roles: route.roles, permissions: route.permissions },
     })
-    return <Navigate to="/403" replace />
+    return <Navigate to="/forbidden" replace />
   }
   return <>{children}</>
 }

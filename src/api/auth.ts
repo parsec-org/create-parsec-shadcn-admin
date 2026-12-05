@@ -6,6 +6,23 @@ export function login(data: LoginParams) {
   return http.post<LoginResult>('/auth/login', data)
 }
 
+/** 验证码校验渠道 */
+export type VerifyChannel = 'email' | 'sms'
+
+/** 发送验证码到当前用户绑定的邮箱或手机号 */
+export function sendVerificationCode(channel: VerifyChannel) {
+  return http.post<void>('/auth/send-code', { channel })
+}
+
+/** 校验验证码并修改当前登录用户密码 */
+export function changePassword(data: {
+  channel: VerifyChannel
+  code: string
+  newPassword: string
+}) {
+  return http.post<void>('/auth/change-password', data)
+}
+
 /** 申请重置密码：向注册邮箱发送重置链接 */
 export function requestPasswordReset(email: string) {
   return http.post<void>('/auth/forgot-password', { email })

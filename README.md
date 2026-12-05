@@ -123,7 +123,7 @@ docs/                    # 架构与权限文档
 
 - 权限码常量与角色映射：`src/lib/permissions.ts`
 - 登录态与鉴权方法：`src/store/auth.tsx` 的 `useAuth()`
-- 路由级：`src/components/auth/route-guard.tsx`，由 router 自动包裹，无权限跳 `/403`
+- 路由级：`src/components/auth/route-guard.tsx`，由 router 自动包裹，无权限跳 `/forbidden`
 - 菜单级：`src/lib/route-access.ts` 的 `filterAccessibleRoutes`
 - 按钮级：`src/components/auth/can.tsx`
 
@@ -153,8 +153,8 @@ if (hasPermission([PERMISSIONS.userView, PERMISSIONS.userUpdate])) {
 
 - 统一响应结构：`{ code, message, data }`，成功码 `0 / 200`，`http.get<T>` 直接返回 `data`
 - 401：清 token → 通知 AuthProvider → 跳登录（并发去重，避免重复跳转）
-- 403：跳 `/403`；404 / 5xx / 网络异常：统一 toast；5xx 与网络异常同时上报
-- 查询缓存：`src/lib/query-client.ts`（`staleTime: 30s`，4xx 不重试，网络/5xx 重试 2 次）
+- 403：跳 `/forbidden`；404 / 5xx / 网络异常：统一 toast；5xx 与网络异常同时上报
+- 查询缓存：`src/lib/query-client.ts`（`staleTime: 30s`，4xx 不重试，网络/5xx 重试 2 次）；HTTP 错误的提示与跳转由 axios 拦截器统一负责，query 层只上报非 HTTP 错误，生产环境 5xx 额外跳转错误页
 - Query Key：统一在 `api/query-keys.ts` 定义，支持按前缀批量失效
 
 ```tsx

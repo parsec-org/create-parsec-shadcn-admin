@@ -4,8 +4,10 @@
  * 默认仅输出到控制台；接入 Sentry / 阿里云 ARMS 等平台时，
  * 在 `main.tsx` 中调用 `addErrorReporter` 注册自定义 reporter 即可，
  * 业务代码与 ErrorBoundary 无需改动。
+ *
+ * 本模块只负责上报，不负责 UI 提示：HTTP 错误的 toast 由 axios 拦截器统一处理，
+ * 非 HTTP 错误的提示由 query-client 处理，避免同一错误重复弹出。
  */
-
 export type ErrorContext = Record<string, unknown>
 
 export type ErrorReporter = (error: unknown, context?: ErrorContext) => void
@@ -43,4 +45,9 @@ export function getErrorMessage(error: unknown): string {
   if (error instanceof Error) return error.message
   if (typeof error === 'string') return error
   return String(error)
+}
+
+/** 上报服务端 / 查询执行错误（不含 UI 提示） */
+export function handleServerError(error: unknown, context?: ErrorContext) {
+  reportError(error, { scope: 'server', ...context })
 }

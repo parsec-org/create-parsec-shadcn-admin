@@ -99,6 +99,115 @@ export interface paths {
     patch?: never
     trace?: never
   }
+  '/auth/send-code': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get?: never
+    put?: never
+    /**
+     * 发送身份验证验证码
+     * @description 向当前登录用户绑定的邮箱或手机号发送验证码。
+     *     演示环境不真实发送，验证码固定为 `123456`；未绑定手机号的账号只能使用 email。
+     */
+    post: {
+      parameters: {
+        query?: never
+        header?: never
+        path?: never
+        cookie?: never
+      }
+      requestBody: {
+        content: {
+          'application/json': {
+            /**
+             * @example email
+             * @enum {string}
+             */
+            channel: 'email' | 'sms'
+          }
+        }
+      }
+      responses: {
+        /** @description HTTP 200，业务结果见 code */
+        200: {
+          headers: {
+            [name: string]: unknown
+          }
+          content: {
+            'application/json': components['schemas']['ApiResponse']
+          }
+        }
+      }
+    }
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/auth/change-password': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get?: never
+    put?: never
+    /**
+     * 修改当前登录用户密码
+     * @description 校验验证码后更新密码；演示环境验证码固定为 `123456`，密码至少 6 位。
+     */
+    post: {
+      parameters: {
+        query?: never
+        header?: never
+        path?: never
+        cookie?: never
+      }
+      requestBody: {
+        content: {
+          'application/json': {
+            /** @enum {string} */
+            channel: 'email' | 'sms'
+            /** @example 123456 */
+            code: string
+            /** @example new-password */
+            newPassword: string
+          }
+        }
+      }
+      responses: {
+        /** @description HTTP 200，业务结果见 code */
+        200: {
+          headers: {
+            [name: string]: unknown
+          }
+          content: {
+            'application/json': components['schemas']['ApiResponse']
+          }
+        }
+        /** @description 登录态失效 */
+        401: {
+          headers: {
+            [name: string]: unknown
+          }
+          content: {
+            'application/json': components['schemas']['ApiResponse']
+          }
+        }
+      }
+    }
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
   '/auth/profile': {
     parameters: {
       query?: never
@@ -527,6 +636,11 @@ export interface components {
        * @example tenant-demo
        */
       tenantId?: string
+      /**
+       * @description 已绑定的手机号，用于短信验证码；未绑定时缺省
+       * @example 13800138000
+       */
+      phone?: string
     }
     User: {
       /** @example U001 */

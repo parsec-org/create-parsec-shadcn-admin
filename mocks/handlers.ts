@@ -8,7 +8,11 @@ export const MOCK_CODE = {
   success: 0,
   unauthorized: 40100,
   notFound: 40400,
+  invalidCode: 40000,
 } as const
+
+/** 演示用固定验证码 */
+export const MOCK_VERIFY_CODE = '123456'
 
 export interface MockRequest {
   method: string
@@ -55,6 +59,8 @@ function buildUser(role: string, email: string): AuthUser {
     permissions: getRolePermissions(role),
     // 演示多租户上下文：真实后端应按登录账号下发
     tenantId: 'tenant-demo',
+    // 演示短信验证渠道：真实后端应返回用户绑定的手机号
+    phone: '13800138000',
     // 与云端 API 对齐：/auth/login 与 /auth/profile 均返回头像
     avatar: `https://api.dicebear.com/9.x/initials/svg?seed=${encodeURIComponent(email)}`,
   }
@@ -120,6 +126,39 @@ const routes: MockRoute[] = [
         refreshToken: `mock-refresh.${role}.${Date.now()}`,
       }
       return { data: result }
+    },
+  },
+  {
+    method: 'POST',
+    pattern: '/auth/send-code',
+    handler: ({ body, authorization }) => {
+      if (!parseTokenRole(authorization)) {
+        return { status: 401, code: MOCK_CODE.unauthorized, message: '登录已过期，请重新登录' }
+      }
+      const { channel } = (body ?? {}) as { channel?: string }
+      if (channel !== 'email' && channel !== 'sms') {
+        return { code: MOCK_CODE.invalidCode, message: '不支持的验证方式' }
+      }
+      // 演示环境不真正发送短信 / 邮件，页面提示固定验证码
+      return { code: MOCK_CODE.success, data: null }
+    },
+  },
+  {
+    method: 'POST',
+    pattern: '/auth/change-password',
+    handler: ({ body, authorization }) => {
+      if (!parseTokenRole(authorization)) {
+        return { status: 401, code: MOCK_CODE.unauthorized, message: '登录已过期，请重新登录' }
+      }
+      const { code, newPassword } = (body ?? {}) as { code?: string; newPassword?: string }
+      if (code !== MOCK_VERIFY_CODE) {
+        return { code: MOCK_CODE.invalidCode, message: '验证码错误或已过期' }
+      }
+      if (!newPassword || newPassword.length < 6) {
+        return { code: MOCK_CODE.invalidCode, message: '密码至少 6 位' }
+      }
+      // 真实后端应更新密码并使旧会话失效，此处仅返回成功
+      return { code: MOCK_CODE.success, data: null }
     },
   },
   {

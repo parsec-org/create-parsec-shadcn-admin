@@ -7,6 +7,7 @@ import {
   ChevronRight,
   ChevronsUpDown,
   CreditCard,
+  KeyRound,
   Languages,
   LaptopMinimal,
   LifeBuoy,
@@ -403,6 +404,10 @@ export function AppSidebar({ ...props }: ComponentProps<typeof Sidebar>) {
                 <DropdownMenuItem onClick={() => goToRoute('menu.account')}>
                   <UserRound />
                   {intl.formatMessage({ id: 'user.account' })}
+                </DropdownMenuItem>
+                <DropdownMenuItem onClick={() => navigate('/change-password')}>
+                  <KeyRound />
+                  {intl.formatMessage({ id: 'password.title' })}
                 </DropdownMenuItem>
                 <DropdownMenuItem
                   onClick={() => toast.info(intl.formatMessage({ id: 'user.billing' }))}

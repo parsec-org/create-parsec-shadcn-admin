@@ -10,6 +10,11 @@
     "layout": "false"
   },
   {
+    "path": "/change-password",
+    "component": "change-password",
+    "hideInMenu": true
+  },
+  {
     "title": "menu.platform",
     "path": "/",
     "routes": [
@@ -104,31 +109,31 @@
     "routes": [
       {
         "title": "menu.unauthorized",
-        "path": "/401",
+        "path": "/unauthorized",
         "icon": "LockKeyhole",
         "component": "unauthorized"
       },
       {
         "title": "menu.forbidden",
-        "path": "/403",
+        "path": "/forbidden",
         "icon": "UserX",
         "component": "forbidden"
       },
       {
         "title": "menu.notFound",
-        "path": "/404",
+        "path": "/not-found",
         "icon": "FileX",
         "component": "not-found"
       },
       {
         "title": "menu.serverError",
-        "path": "/500",
+        "path": "/internal-server-error",
         "icon": "ServerOff",
         "component": "server-error"
       },
       {
         "title": "menu.maintenance",
-        "path": "/503",
+        "path": "/maintenance-error",
         "icon": "Construction",
         "component": "maintenance-error"
       }

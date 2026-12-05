@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import type { ReactNode } from 'react'
-import { useSearchParams } from 'react-router-dom'
+import { Link, useSearchParams } from 'react-router-dom'
 import { useIntl } from 'react-intl'
 import { Bell, Monitor, Palette, UserRound, Wallet, type LucideIcon } from 'lucide-react'
 import { toast } from 'sonner'
@@ -229,6 +229,14 @@ export default function SettingsPage() {
                 htmlFor="profile-email"
               >
                 <Input id="profile-email" type="email" defaultValue={user?.email ?? ''} />
+              </Field>
+              <Field
+                label={intl.formatMessage({ id: 'password.title' })}
+                hint={intl.formatMessage({ id: 'password.description' })}
+              >
+                <Button asChild variant="outline" className="w-fit">
+                  <Link to="/change-password">{intl.formatMessage({ id: 'password.title' })}</Link>
+                </Button>
               </Field>
               <Field label={intl.formatMessage({ id: 'settings.bio' })} htmlFor="profile-bio">
                 <Input

@@ -218,16 +218,18 @@ service.interceptors.response.use(
 
     let message = error.message || intl.formatMessage({ id: 'error.network' })
 
-    if (status === 401) {
+    if (status === 304) {
+      message = intl.formatMessage({ id: 'error.notModified' })
+    } else if (status === 401) {
       message = intl.formatMessage({ id: 'error.unauthorized' })
       handleUnauthorized()
     } else if (status === 403) {
       message = intl.formatMessage({ id: 'error.forbiddenRequest' })
-      // 已登录但接口返回 403 → 跳转 403 页面
+      // 已登录但接口返回 403 → 跳转禁止访问页面
       if (isAuthenticated()) {
         void import('@/router').then(({ router }) => {
-          if (router.state.location.pathname !== '/403') {
-            void router.navigate('/403')
+          if (router.state.location.pathname !== '/forbidden') {
+            void router.navigate('/forbidden')
           }
         })
       }

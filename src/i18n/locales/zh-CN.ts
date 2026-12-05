@@ -102,6 +102,31 @@ const zhCN = {
   'forgot.emailRequired': '请输入邮箱',
   'forgot.emailInvalid': '邮箱格式不正确',
 
+  // 修改密码
+  'password.title': '修改密码',
+  'password.description': '通过邮箱或手机号验证码验证身份后设置新密码',
+  'password.channel': '验证方式',
+  'password.channel.email': '邮箱验证码',
+  'password.channel.sms': '手机号验证码',
+  'password.target': '接收方',
+  'password.code': '验证码',
+  'password.sendCode': '获取验证码',
+  'password.resend': '重新发送（{seconds}s）',
+  'password.newPassword': '新密码',
+  'password.confirmPassword': '确认新密码',
+  'password.submit': '确认修改',
+  'password.submitting': '修改中...',
+  'password.success': '密码修改成功',
+  'password.codeRequired': '请输入验证码',
+  'password.codeInvalid': '验证码为 6 位数字',
+  'password.newPasswordRequired': '请输入新密码',
+  'password.passwordMin': '密码至少 6 位',
+  'password.confirmRequired': '请再次输入新密码',
+  'password.passwordMismatch': '两次输入的密码不一致',
+  'password.codeSent': '验证码已发送（演示验证码：123456）',
+  'password.noPhone': '当前账号未绑定手机号，请使用邮箱验证',
+  'password.securityTip': '修改密码后建议使用新密码重新登录',
+
   // 仪表盘
   'dashboard.totalRevenue': '总收入',
   'dashboard.orders': '订单数',
@@ -251,6 +276,7 @@ const zhCN = {
   'error.forbiddenRequest': '没有权限访问该资源',
   'error.notFoundRequest': '请求的资源不存在',
   'error.server': '服务器异常，请稍后重试',
+  'error.notModified': '内容未发生变化',
 
   // 分页
   'pagination.label': '分页',

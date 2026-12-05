@@ -155,6 +155,72 @@ paths:
                     message: ok
                     data: null
 
+  /auth/send-code:
+    post:
+      tags: [auth]
+      summary: 发送身份验证验证码
+      description: |
+        向当前登录用户绑定的邮箱或手机号发送验证码。
+        演示环境不真实发送，验证码固定为 `123456`；未绑定手机号的账号只能使用 email。
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [channel]
+              properties:
+                channel:
+                  type: string
+                  enum: [email, sms]
+                  example: email
+      responses:
+        '200':
+          description: HTTP 200，业务结果见 code
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiResponse'
+
+  /auth/change-password:
+    post:
+      tags: [auth]
+      summary: 修改当前登录用户密码
+      description: '校验验证码后更新密码；演示环境验证码固定为 `123456`，密码至少 6 位。'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [channel, code, newPassword]
+              properties:
+                channel:
+                  type: string
+                  enum: [email, sms]
+                code:
+                  type: string
+                  minLength: 6
+                  maxLength: 6
+                  example: '123456'
+                newPassword:
+                  type: string
+                  minLength: 6
+                  example: 'new-password'
+      responses:
+        '200':
+          description: HTTP 200，业务结果见 code
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiResponse'
+        '401':
+          description: 登录态失效
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiResponse'
+
   /auth/profile:
     get:
       tags: [auth]
@@ -577,6 +643,10 @@ components:
           type: string
           description: 租户 ID（多租户部署时下发，演示固定 tenant-demo）
           example: tenant-demo
+        phone:
+          type: string
+          description: 已绑定的手机号，用于短信验证码；未绑定时缺省
+          example: '13800138000'
 
     User:
       type: object

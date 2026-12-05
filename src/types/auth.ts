@@ -19,6 +19,8 @@ export interface AuthUser {
   avatar?: string
   /** 租户 ID，多租户部署时由后端下发；单租户部署可缺省 */
   tenantId?: string
+  /** 已绑定的手机号，用于短信验证码校验；未绑定时只能使用邮箱验证 */
+  phone?: string
 }
 
 /** 登录响应：令牌字段由 OpenAPI 契约生成，user 放宽为本项目 AuthUser */

@@ -59,11 +59,11 @@ interface AuthUser {
 }
 ```
 
-无权限时重定向 `/403`：
+无权限时重定向 `/forbidden`：
 
 ```tsx
 // src/components/auth/route-guard.tsx
-if (!allowed) return <Navigate to="/403" replace />
+if (!allowed) return <Navigate to="/forbidden" replace />
 ```
 
 ### 2. 菜单级
@@ -110,7 +110,7 @@ GET  /auth/profile（刷新页面）→ 恢复用户 / 角色 / 权限
 
 **Q：接口 403 和页面 403 有什么区别？**
 
-接口 403 由 axios 拦截器处理（跳转 `/403`）；页面 403 由 `RouteGuard` 根据配置拦截。两者最终都落到 `src/pages/forbidden`。
+接口 403 由 axios 拦截器处理（跳转 `/forbidden`）；页面 403 由 `RouteGuard` 根据配置拦截。两者最终都落到 `src/pages/forbidden`。
 
 **Q：如何新增一个权限点？**
 

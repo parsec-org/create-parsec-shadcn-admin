@@ -144,7 +144,7 @@ function buildChildren(config: AppRoute[]): RouteObject[] {
 
   // 分组路由：按布局分桶，用「无 path 的布局路由」挂载子路由。
   // 这样分组的 path 只用于菜单归组，不会成为子路由的父路径，
-  // 也就不会出现「绝对子路径 /401 不以父路径 /errors 开头」的报错。
+  // 也就不会出现「绝对子路径 /unauthorized 不以父路径 /errors 开头」的报错。
   const layoutGroups = new Map<string, AppRoute[]>()
   for (const item of config) {
     if (!item.routes) continue

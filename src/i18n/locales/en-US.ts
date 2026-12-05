@@ -107,6 +107,31 @@ const enUS = {
   'forgot.emailRequired': 'Please enter your email',
   'forgot.emailInvalid': 'Invalid email address',
 
+  // Change password
+  'password.title': 'Change password',
+  'password.description': 'Verify your identity with an email or SMS code, then set a new password',
+  'password.channel': 'Verification method',
+  'password.channel.email': 'Email code',
+  'password.channel.sms': 'SMS code',
+  'password.target': 'Sent to',
+  'password.code': 'Verification code',
+  'password.sendCode': 'Send code',
+  'password.resend': 'Resend ({seconds}s)',
+  'password.newPassword': 'New password',
+  'password.confirmPassword': 'Confirm new password',
+  'password.submit': 'Change password',
+  'password.submitting': 'Updating...',
+  'password.success': 'Password changed successfully',
+  'password.codeRequired': 'Please enter the verification code',
+  'password.codeInvalid': 'The code must be 6 digits',
+  'password.newPasswordRequired': 'Please enter a new password',
+  'password.passwordMin': 'Password must be at least 6 characters',
+  'password.confirmRequired': 'Please confirm your new password',
+  'password.passwordMismatch': 'The two passwords do not match',
+  'password.codeSent': 'Code sent (demo code: 123456)',
+  'password.noPhone': 'No phone number bound to this account, please use email',
+  'password.securityTip': 'Sign in again with the new password after changing it',
+
   // Dashboard
   'dashboard.totalRevenue': 'Total Revenue',
   'dashboard.orders': 'Orders',
@@ -261,6 +286,7 @@ const enUS = {
   'error.forbiddenRequest': 'No permission to access this resource',
   'error.notFoundRequest': 'The requested resource does not exist',
   'error.server': 'Server error, please try again later',
+  'error.notModified': 'Content not modified',
 
   // Pagination
   'pagination.label': 'Pagination',

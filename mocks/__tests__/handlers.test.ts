@@ -133,6 +133,57 @@ describe('mock handlers', () => {
     expect(response.code).toBe(40100)
   })
 
+  it('发送验证码对合法渠道返回成功', async () => {
+    const matched = matchMockRoute('POST', '/auth/send-code')
+    const response = await matched!.route.handler({
+      method: 'POST',
+      path: '/auth/send-code',
+      params: {},
+      body: { channel: 'email' },
+      authorization: 'Bearer mock-token.admin.1',
+    })
+
+    expect(response.code).toBe(0)
+  })
+
+  it('发送验证码缺少登录态时返回 HTTP 401', async () => {
+    const matched = matchMockRoute('POST', '/auth/send-code')
+    const response = await matched!.route.handler({
+      method: 'POST',
+      path: '/auth/send-code',
+      params: {},
+      body: { channel: 'sms' },
+    })
+
+    expect(response.status).toBe(401)
+  })
+
+  it('正确验证码可修改密码', async () => {
+    const matched = matchMockRoute('POST', '/auth/change-password')
+    const response = await matched!.route.handler({
+      method: 'POST',
+      path: '/auth/change-password',
+      params: {},
+      body: { channel: 'email', code: '123456', newPassword: 'newpass123' },
+      authorization: 'Bearer mock-token.admin.1',
+    })
+
+    expect(response.code).toBe(0)
+  })
+
+  it('错误验证码返回业务错误', async () => {
+    const matched = matchMockRoute('POST', '/auth/change-password')
+    const response = await matched!.route.handler({
+      method: 'POST',
+      path: '/auth/change-password',
+      params: {},
+      body: { channel: 'email', code: '000000', newPassword: 'newpass123' },
+      authorization: 'Bearer mock-token.admin.1',
+    })
+
+    expect(response.code).toBe(40000)
+  })
+
   it('未命中的请求返回 null（透传真实请求）', () => {
     expect(matchMockRoute('GET', '/unknown')).toBeNull()
   })

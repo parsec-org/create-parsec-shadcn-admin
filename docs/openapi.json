@@ -3,7 +3,7 @@
   "info": {
     "title": "Parsec Admin Mock API",
     "version": "1.0.0",
-    "description": "本项目 `mocks/handlers.ts` 中定义的 Mock 接口整理而成的 OpenAPI 文档。\n\n## 请求链路\n1. 业务代码通过 `src/lib/axios.ts` 的 `http` 客户端发起请求，`baseURL` 取自 `VITE_API_BASE_URL`（默认 `/api`）。\n2. 开启 Mock 时（`VITE_ENABLE_MOCK=true`），`mocks/adapter.ts` 替换 axios adapter，以 **baseURL 之后的路径** 匹配 `mocks/handlers.ts` 的路由，因此本文档路径不含 `/api` 前缀。\n3. 未命中任何 Mock 路由的请求会透传给真实网络请求。\n4. 命中 Mock 路由的请求会先延迟 `VITE_MOCK_DELAY`（默认 300ms）再返回。\n\n## 响应约定（重要）\n- Mock 层 **始终返回 HTTP 200**，异常通过响应体中的业务码 `code` 表达；仅当 handler 显式设置 `status >= 400` 时 adapter 才会抛出 `AxiosError`（当前所有 Mock 路由均未使用）。\n- 统一响应体为 `{ code, message, data }`，前端判定 `code ∈ {0, 200}` 为成功，否则 `toast.error(message)` 并 reject。\n- 业务错误码：\n\n  | code | 含义 | 触发场景 |\n  |---|---|---|\n  | 0 | 成功 | 正常返回 |\n  | 40100 | 未登录 / 凭证无效 | 登录入参不合法、`/auth/profile` 缺少或非法 token |\n  | 40400 | 资源不存在 | 用户 id 不存在 |\n\n## 登录态\n- token 形如 `mock-token.<role>.<timestamp>`，前端以 `Authorization: Bearer <token>` 携带。\n- Mock 仅从 token 的第二段解析角色，**不校验签名与过期时间**。\n- 登录时角色由邮箱前缀决定：`guest*` → `guest`，`editor*` → `editor`，其余 → `admin`。\n- 权限码取自 `src/lib/permissions.ts` 的 `ROLE_PERMISSIONS`：`admin` → `[\"*\"]`；`editor` → `dashboard:view`、`analytics:view`、`user:view`、`settings:view`；`guest` → `dashboard:view`、`settings:view`。\n\n## Mock 已知行为\n- 用户数据集为内存中的 46 条种子数据（`U001` ~ `U046`），进程重启后重置。\n- `POST /users` 生成的新 id 为 `U` + `(当前条数 + 1)` 补零三位，删除后可能与之重复。\n- `GET /users` 的 `keyword` 对 `name` / `email` / `role` 做不区分大小写的模糊匹配。\n\n## 与云端 Apifox Mock 的差异\n云端地址 `https://m1.apifoxmock.com/m1/9118133-8938564-default` 由 Apifox 按 schema 随机生成数据：`code` 会在 0 / 200 / 40100 / 40400 之间随机、`message` 为随机文案、`permissions` 与 `User.role` 也可能为随机字符串。\n联调这类「只描述 schema」的 Mock 时，需开启 `VITE_API_TRUST_HTTP_STATUS` 与 `VITE_API_GRANT_ALL_PERMISSIONS`，否则业务码与权限校验会把请求判为失败。",
+    "description": "本项目 `mocks/handlers.ts` 中定义的 Mock 接口整理而成的 OpenAPI 文档。\n\n## 请求链路\n1. 业务代码通过 `src/lib/axios.ts` 的 `http` 客户端发起请求，`baseURL` 取自 `VITE_API_BASE_URL`（默认 `/api`）。\n2. 开启 Mock 时（`VITE_ENABLE_MOCK=true`），`mocks/adapter.ts` 替换 axios adapter，\n   以 **baseURL 之后的路径** 匹配 `mocks/handlers.ts` 的路由，因此本文档路径不含 `/api` 前缀。\n3. 未命中任何 Mock 路由的请求会透传给真实网络请求。\n4. 命中 Mock 路由的请求会先延迟 `VITE_MOCK_DELAY`（默认 300ms）再返回。\n\n## 响应约定（重要）\n- Mock 层默认返回 HTTP 200，异常通过响应体中的业务码 `code` 表达；需要触发前端 401 链路时\n  （`/auth/refresh` 无效令牌、`mock-token.expired.*` 访问 profile），handler 显式返回 HTTP 401。\n- 统一响应体为 `{ code, message, data }`，前端判定 `code ∈ {0, 200}` 为成功，否则 `toast.error(message)` 并 reject。\n- 业务错误码：\n  | code  | 含义               | 触发场景 |\n  |-------|--------------------|----------|\n  | 0     | 成功               | 正常返回 |\n  | 40100 | 未登录 / 凭证无效  | 登录入参不合法、`/auth/profile` 缺少或非法 token |\n  | 40400 | 资源不存在         | 用户 id 不存在 |\n\n## 登录态\n- 访问令牌形如 `mock-token.<role>.<timestamp>`，前端以 `Authorization: Bearer <token>` 携带；\n  刷新令牌形如 `mock-refresh.<role>.<timestamp>`，用于 `POST /auth/refresh` 续期（支持轮换）。\n- Mock 仅从 token 的第二段解析角色，**不校验签名与过期时间**。\n- 登录时角色由邮箱前缀决定：`guest*` → `guest`，`editor*` → `editor`，其余 → `admin`。\n- 权限码取自 `src/lib/permissions.ts` 的 `ROLE_PERMISSIONS`：\n  `admin` → `[\"*\"]`；`editor` → `dashboard:view`、`analytics:view`、`user:view`、`settings:view`；\n  `guest` → `dashboard:view`、`settings:view`。\n\n## Mock 已知行为\n- 用户数据集为内存中的 46 条种子数据（`U001` ~ `U046`），进程重启后重置。\n- `POST /users` 生成的新 id 为 `U` + `(当前条数 + 1)` 补零三位，删除后可能与之重复。\n- `GET /users` 的 `keyword` 对 `name` / `email` / `role` 做不区分大小写的模糊匹配。\n\n## 与云端 Apifox Mock 的差异\n云端地址 `https://m1.apifoxmock.com/m1/9118133-8938564-default` 由 Apifox 按 schema 随机生成数据：\n`code` 会在 0 / 200 / 40100 / 40400 之间随机、`message` 为随机文案、`permissions` 与 `User.role` 也可能为随机字符串。\n联调这类「只描述 schema」的 Mock 时，需开启 `VITE_API_TRUST_HTTP_STATUS` 与\n`VITE_API_GRANT_ALL_PERMISSIONS`，否则业务码与权限校验会把请求判为失败。\n",
     "license": {
       "name": "MIT"
     }
@@ -34,7 +34,7 @@
       "post": {
         "tags": ["auth"],
         "summary": "登录",
-        "description": "根据邮箱前缀分配角色并签发 Mock token。\n校验规则：`email` 非空，且 `password` 长度 ≥ 6；否则返回业务码 `40100`。",
+        "description": "根据邮箱前缀分配角色并签发 Mock token。\n校验规则：`email` 非空，且 `password` 长度 ≥ 6；否则返回业务码 `40100`。\n",
         "security": [],
         "requestBody": {
           "required": true,
@@ -122,11 +122,152 @@
         }
       }
     },
+    "/auth/forgot-password": {
+      "post": {
+        "tags": ["auth"],
+        "summary": "申请重置密码",
+        "description": "向注册邮箱发送密码重置链接。为避免账号枚举，无论邮箱是否注册均返回成功。\n",
+        "security": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": ["email"],
+                "properties": {
+                  "email": {
+                    "type": "string",
+                    "format": "email",
+                    "example": "admin@example.com"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "HTTP 200，业务结果见 code",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponse"
+                },
+                "examples": {
+                  "success": {
+                    "value": {
+                      "code": 0,
+                      "message": "ok",
+                      "data": null
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/auth/send-code": {
+      "post": {
+        "tags": ["auth"],
+        "summary": "发送身份验证验证码",
+        "description": "向当前登录用户绑定的邮箱或手机号发送验证码。\n演示环境不真实发送，验证码固定为 `123456`；未绑定手机号的账号只能使用 email。\n",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": ["channel"],
+                "properties": {
+                  "channel": {
+                    "type": "string",
+                    "enum": ["email", "sms"],
+                    "example": "email"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "HTTP 200，业务结果见 code",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/auth/change-password": {
+      "post": {
+        "tags": ["auth"],
+        "summary": "修改当前登录用户密码",
+        "description": "校验验证码后更新密码；演示环境验证码固定为 `123456`，密码至少 6 位。",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": ["channel", "code", "newPassword"],
+                "properties": {
+                  "channel": {
+                    "type": "string",
+                    "enum": ["email", "sms"]
+                  },
+                  "code": {
+                    "type": "string",
+                    "minLength": 6,
+                    "maxLength": 6,
+                    "example": "123456"
+                  },
+                  "newPassword": {
+                    "type": "string",
+                    "minLength": 6,
+                    "example": "new-password"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "HTTP 200，业务结果见 code",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "登录态失效",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/auth/profile": {
       "get": {
         "tags": ["auth"],
         "summary": "获取当前登录用户",
-        "description": "从 `Authorization` 头解析角色并返回用户信息，邮箱固定为 `<role>@example.com`。\n缺少 token 或 token 无法解析角色时返回业务码 `40100`。",
+        "description": "从 `Authorization` 头解析角色并返回用户信息，邮箱固定为 `<role>@example.com`。\n缺少 token 或 token 无法解析角色时返回业务码 `40100`。\n",
         "responses": {
           "200": {
             "description": "HTTP 200，业务结果见 code",
@@ -208,6 +349,77 @@
                       "data": null
                     }
                   }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/auth/refresh": {
+      "post": {
+        "tags": ["auth"],
+        "summary": "刷新访问令牌",
+        "description": "以刷新令牌换取新的访问令牌；轮换场景下同时返回新的刷新令牌。\n令牌形如 `mock-refresh.<role>.<timestamp>`，非法令牌返回 HTTP 401。\n",
+        "security": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": ["refreshToken"],
+                "properties": {
+                  "refreshToken": {
+                    "type": "string",
+                    "example": "mock-refresh.admin.1700000000000"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "HTTP 200，业务结果见 code",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/ApiResponse"
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "data": {
+                          "$ref": "#/components/schemas/RefreshResult"
+                        }
+                      }
+                    }
+                  ]
+                },
+                "examples": {
+                  "success": {
+                    "value": {
+                      "code": 0,
+                      "message": "ok",
+                      "data": {
+                        "token": "mock-token.admin.1700000000100",
+                        "refreshToken": "mock-refresh.admin.1700000000100"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "刷新令牌无效或已过期",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponse"
                 }
               }
             }
@@ -308,7 +520,7 @@
       "post": {
         "tags": ["users"],
         "summary": "新建用户",
-        "description": "创建成功返回新用户（`id` 与 `createdAt` 由服务端生成，`createdAt` 取当天日期）。\n入参不做校验，`status` 非法值也会被原样保存。",
+        "description": "创建成功返回新用户（`id` 与 `createdAt` 由服务端生成，`createdAt` 取当天日期）。\n入参不做校验，`status` 非法值也会被原样保存。\n",
         "requestBody": {
           "required": true,
           "content": {
@@ -433,7 +645,7 @@
       "put": {
         "tags": ["users"],
         "summary": "更新用户",
-        "description": "部分更新，未传字段保持原值。`id` 与 `createdAt` 不可修改。\n用户不存在时返回业务码 `40400`。",
+        "description": "部分更新，未传字段保持原值。`id` 与 `createdAt` 不可修改。\n用户不存在时返回业务码 `40400`。\n",
         "requestBody": {
           "required": true,
           "content": {
@@ -547,7 +759,7 @@
       "bearerAuth": {
         "type": "http",
         "scheme": "bearer",
-        "description": "Mock token，格式 `mock-token.<role>.<timestamp>`，例如 `mock-token.admin.1700000000000`。\nMock 只解析角色段，不校验签名与有效期。"
+        "description": "Mock token，格式 `mock-token.<role>.<timestamp>`，例如 `mock-token.admin.1700000000000`。\nMock 只解析角色段，不校验签名与有效期。\n"
       }
     },
     "schemas": {
@@ -599,8 +811,28 @@
             "type": "string",
             "example": "mock-token.admin.1700000000000"
           },
+          "refreshToken": {
+            "type": "string",
+            "description": "刷新令牌；后端暂未下发时可缺省",
+            "example": "mock-refresh.admin.1700000000000"
+          },
           "user": {
             "$ref": "#/components/schemas/AuthUser"
+          }
+        }
+      },
+      "RefreshResult": {
+        "type": "object",
+        "required": ["token"],
+        "properties": {
+          "token": {
+            "type": "string",
+            "example": "mock-token.admin.1700000000100"
+          },
+          "refreshToken": {
+            "type": "string",
+            "description": "轮换后的新刷新令牌，未轮换时可缺省",
+            "example": "mock-refresh.admin.1700000000100"
           }
         }
       },
@@ -641,6 +873,16 @@
             "type": "string",
             "description": "头像地址（Mock 不返回）",
             "nullable": true
+          },
+          "tenantId": {
+            "type": "string",
+            "description": "租户 ID（多租户部署时下发，演示固定 tenant-demo）",
+            "example": "tenant-demo"
+          },
+          "phone": {
+            "type": "string",
+            "description": "已绑定的手机号，用于短信验证码；未绑定时缺省",
+            "example": "13800138000"
           }
         }
       },
