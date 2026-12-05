@@ -122,6 +122,39 @@ paths:
                     code: 40100
                     message: 邮箱或密码错误
 
+  /auth/forgot-password:
+    post:
+      tags: [auth]
+      summary: 申请重置密码
+      description: |
+        向注册邮箱发送密码重置链接。为避免账号枚举，无论邮箱是否注册均返回成功。
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [email]
+              properties:
+                email:
+                  type: string
+                  format: email
+                  example: admin@example.com
+      responses:
+        '200':
+          description: HTTP 200，业务结果见 code
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiResponse'
+              examples:
+                success:
+                  value:
+                    code: 0
+                    message: ok
+                    data: null
+
   /auth/profile:
     get:
       tags: [auth]

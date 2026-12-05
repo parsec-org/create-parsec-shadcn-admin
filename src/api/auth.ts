@@ -6,6 +6,11 @@ export function login(data: LoginParams) {
   return http.post<LoginResult>('/auth/login', data)
 }
 
+/** 申请重置密码：向注册邮箱发送重置链接 */
+export function requestPasswordReset(email: string) {
+  return http.post<void>('/auth/forgot-password', { email })
+}
+
 /** 刷新访问令牌：标记跳过刷新拦截，避免 401 递归 */
 export function refreshAccessToken(refreshToken: string) {
   return http.post<RefreshResult>(

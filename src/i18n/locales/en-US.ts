@@ -93,6 +93,20 @@ const enUS = {
   'login.demoHint':
     'Demo accounts: admin@ / editor@ / guest@example.com, any password with 6+ characters',
 
+  // Forgot password
+  'forgot.title': 'Reset your password',
+  'forgot.subtitle': 'Enter your registered email and we will send a reset link',
+  'forgot.email': 'Email',
+  'forgot.submit': 'Send reset link',
+  'forgot.submitting': 'Sending...',
+  'forgot.success.title': 'Email sent',
+  'forgot.success.description':
+    'If the email is registered, you will receive a password reset link shortly.',
+  'forgot.backToLogin': 'Back to sign in',
+  'forgot.demoHint': 'Demo mode: no real email is sent, any valid email will work',
+  'forgot.emailRequired': 'Please enter your email',
+  'forgot.emailInvalid': 'Invalid email address',
+
   // Dashboard
   'dashboard.totalRevenue': 'Total Revenue',
   'dashboard.orders': 'Orders',

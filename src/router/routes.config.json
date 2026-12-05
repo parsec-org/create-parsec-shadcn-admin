@@ -5,6 +5,11 @@
     "layout": "false"
   },
   {
+    "path": "/forgot-password",
+    "component": "forgot-password",
+    "layout": "false"
+  },
+  {
     "title": "menu.platform",
     "path": "/",
     "routes": [

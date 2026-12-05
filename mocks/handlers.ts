@@ -95,6 +95,18 @@ const routes: MockRoute[] = [
   },
   {
     method: 'POST',
+    pattern: '/auth/forgot-password',
+    handler: ({ body }) => {
+      const { email = '' } = (body ?? {}) as { email?: string }
+      if (!email) {
+        return { code: MOCK_CODE.unauthorized, message: '邮箱不能为空' }
+      }
+      // 防枚举：无论邮箱是否注册都返回成功，不泄漏账号是否存在
+      return { code: MOCK_CODE.success, data: null }
+    },
+  },
+  {
+    method: 'POST',
     pattern: '/auth/refresh',
     handler: ({ body }) => {
       const { refreshToken } = (body ?? {}) as { refreshToken?: string }

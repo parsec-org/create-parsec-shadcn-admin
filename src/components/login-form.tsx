@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react'
 import type { ComponentProps } from 'react'
-import { useLocation, useNavigate } from 'react-router-dom'
+import { Link, useLocation, useNavigate } from 'react-router-dom'
 import { useForm } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { z } from 'zod'
@@ -112,13 +112,12 @@ export function LoginForm({ className, ...props }: ComponentProps<'form'>) {
               <FormItem>
                 <div className="flex items-center justify-between">
                   <FormLabel>{intl.formatMessage({ id: 'login.password' })}</FormLabel>
-                  <button
-                    type="button"
-                    onClick={() => toast.info(intl.formatMessage({ id: 'login.resetPassword' }))}
+                  <Link
+                    to="/forgot-password"
                     className="text-muted-foreground text-sm underline-offset-4 hover:underline"
                   >
                     {intl.formatMessage({ id: 'login.forgot' })}
-                  </button>
+                  </Link>
                 </div>
                 <FormControl>
                   <Input type="password" {...field} />

@@ -108,6 +108,31 @@ describe('mock handlers', () => {
     expect(response.status).toBe(401)
   })
 
+  it('找回密码接口对任意邮箱返回成功，避免账号枚举', async () => {
+    const matched = matchMockRoute('POST', '/auth/forgot-password')
+    const response = await matched!.route.handler({
+      method: 'POST',
+      path: '/auth/forgot-password',
+      params: {},
+      body: { email: 'unknown@example.com' },
+    })
+
+    expect(response.code).toBe(0)
+    expect(response.data).toBeNull()
+  })
+
+  it('找回密码缺少邮箱时返回业务错误', async () => {
+    const matched = matchMockRoute('POST', '/auth/forgot-password')
+    const response = await matched!.route.handler({
+      method: 'POST',
+      path: '/auth/forgot-password',
+      params: {},
+      body: {},
+    })
+
+    expect(response.code).toBe(40100)
+  })
+
   it('未命中的请求返回 null（透传真实请求）', () => {
     expect(matchMockRoute('GET', '/unknown')).toBeNull()
   })

@@ -50,6 +50,55 @@ export interface paths {
     patch?: never
     trace?: never
   }
+  '/auth/forgot-password': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get?: never
+    put?: never
+    /**
+     * 申请重置密码
+     * @description 向注册邮箱发送密码重置链接。为避免账号枚举，无论邮箱是否注册均返回成功。
+     */
+    post: {
+      parameters: {
+        query?: never
+        header?: never
+        path?: never
+        cookie?: never
+      }
+      requestBody: {
+        content: {
+          'application/json': {
+            /**
+             * Format: email
+             * @example admin@example.com
+             */
+            email: string
+          }
+        }
+      }
+      responses: {
+        /** @description HTTP 200，业务结果见 code */
+        200: {
+          headers: {
+            [name: string]: unknown
+          }
+          content: {
+            'application/json': components['schemas']['ApiResponse']
+          }
+        }
+      }
+    }
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
   '/auth/profile': {
     parameters: {
       query?: never

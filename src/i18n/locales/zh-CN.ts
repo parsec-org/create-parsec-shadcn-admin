@@ -89,6 +89,19 @@ const zhCN = {
   'login.passwordMin': '密码至少 6 位',
   'login.demoHint': '演示账号：admin@ / editor@ / guest@example.com，密码任意 6 位以上',
 
+  // 找回密码
+  'forgot.title': '重置密码',
+  'forgot.subtitle': '输入注册邮箱，我们将发送密码重置链接',
+  'forgot.email': '邮箱',
+  'forgot.submit': '发送重置链接',
+  'forgot.submitting': '发送中...',
+  'forgot.success.title': '邮件已发送',
+  'forgot.success.description': '如果该邮箱已注册，你将收到密码重置链接，请查收邮件。',
+  'forgot.backToLogin': '返回登录',
+  'forgot.demoHint': '演示环境不会真正发送邮件，任意合法邮箱均可提交',
+  'forgot.emailRequired': '请输入邮箱',
+  'forgot.emailInvalid': '邮箱格式不正确',
+
   // 仪表盘
   'dashboard.totalRevenue': '总收入',
   'dashboard.orders': '订单数',
