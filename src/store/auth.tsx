@@ -2,6 +2,7 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useState } 
 import type { ReactNode } from 'react'
 
 import { getProfile, login as loginRequest, logout as logoutRequest } from '@/api/auth'
+import { recordAudit } from '@/lib/audit'
 import {
   AUTH_UNAUTHORIZED_EVENT,
   clearToken,
@@ -11,6 +12,7 @@ import {
 } from '@/lib/auth'
 import { hasPermission as checkPermission, hasRole as checkRole, WILDCARD } from '@/lib/permissions'
 import { queryClient } from '@/lib/query-client'
+import { clearTenantId, setTenantId } from '@/lib/tenant'
 import type { AuthUser, LoginParams } from '@/types/auth'
 
 export type AuthStatus = 'loading' | 'authenticated' | 'anonymous'
@@ -43,6 +45,13 @@ function normalizeUser(user: AuthUser): AuthUser {
   return GRANT_ALL_PERMISSIONS ? { ...user, permissions: [WILDCARD] } : user
 }
 
+/** 审计事件中的操作人 */
+function actorOf(user: AuthUser | null) {
+  return user
+    ? { id: user.id, name: user.name, role: user.role, tenantId: user.tenantId }
+    : undefined
+}
+
 /**
  * 全局登录态：持有可能的用户信息 / 角色 / 权限码。
  * - 首次挂载若有本地 token，则拉取 profile 恢复会话
@@ -59,12 +68,15 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     getProfile()
       .then((profile) => {
         if (cancelled) return
-        setUser(normalizeUser(profile))
+        const normalized = normalizeUser(profile)
+        setUser(normalized)
+        setTenantId(normalized.tenantId)
         setStatus('authenticated')
       })
       .catch(() => {
         if (cancelled) return
         clearToken()
+        clearTenantId()
         setUser(null)
         setStatus('anonymous')
       })
@@ -76,6 +88,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     const handleUnauthorized = () => {
+      clearTenantId()
       setUser(null)
       setStatus('anonymous')
       queryClient.clear()
@@ -86,12 +99,20 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const login = useCallback(async (params: LoginParams) => {
     const result = await loginRequest(params)
+    const normalized = normalizeUser(result.user)
     setToken(result.token)
     if (result.refreshToken) setRefreshToken(result.refreshToken)
-    setUser(normalizeUser(result.user))
+    setUser(normalized)
+    setTenantId(normalized.tenantId)
     setStatus('authenticated')
     // 切换账号时丢弃上一个账号的缓存数据
     queryClient.clear()
+    recordAudit({
+      type: 'login',
+      action: 'auth.login',
+      status: 'success',
+      actor: actorOf(normalized),
+    })
     return result.user
   }, [])
 
@@ -101,12 +122,19 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     } catch {
       // 服务端注销失败不阻塞本地清理
     } finally {
+      recordAudit({
+        type: 'logout',
+        action: 'auth.logout',
+        status: 'success',
+        actor: actorOf(user),
+      })
       clearToken()
+      clearTenantId()
       setUser(null)
       setStatus('anonymous')
       queryClient.clear()
     }
-  }, [])
+  }, [user])
 
   const hasPermission = useCallback(
     (required?: string | readonly string[]) => checkPermission(user?.permissions, required),

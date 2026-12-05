@@ -24,12 +24,20 @@ export default defineConfig({
       include: ['src/**/*.{ts,tsx}', 'mocks/**/*.{ts,tsx}'],
       exclude: [
         'src/**/*.d.ts',
+        'src/**/*.generated.ts',
         'src/main.tsx',
         'src/components/ui/**',
         'src/test/**',
         'src/**/__tests__/**',
         'mocks/**/__tests__/**',
       ],
+      // 防止后续改动导致覆盖率无声回退（基线约 Stmts 39.5 / Branch 31.9 / Funcs 33.5 / Lines 40.6）
+      thresholds: {
+        statements: 38,
+        branches: 30,
+        functions: 32,
+        lines: 39,
+      },
     },
   },
 })

@@ -27,16 +27,12 @@ export default function LoginPage() {
       {/* 左侧：品牌 + 登录表单 */}
       <div className="flex flex-col gap-4 p-6 md:p-10">
         <div className="flex justify-center gap-2 md:justify-start">
-          <a
-            href="#"
-            onClick={(e) => e.preventDefault()}
-            className="flex items-center gap-2 font-medium"
-          >
+          <div className="flex items-center gap-2 font-medium">
             <div className="bg-primary text-primary-foreground flex size-6 items-center justify-center rounded-md">
               <Rocket className="size-4" />
             </div>
             {intl.formatMessage({ id: 'sidebar.brand' })}
-          </a>
+          </div>
         </div>
         <div className="flex flex-1 items-center justify-center">
           <div className="w-full max-w-xs">

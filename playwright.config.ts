@@ -28,7 +28,17 @@ export default defineConfig({
     trace: 'on-first-retry',
     screenshot: 'only-on-failure',
   },
-  projects: [{ name: 'chromium', use: { ...devices['Desktop Chrome'] } }],
+  projects: [
+    { name: 'chromium', use: { ...devices['Desktop Chrome'] } },
+    { name: 'firefox', use: { ...devices['Desktop Firefox'] } },
+    { name: 'webkit', use: { ...devices['Desktop Safari'] } },
+    {
+      // 移动端侧边栏是抽屉，依赖桌面菜单可见性的权限用例在此项目跳过
+      name: 'chromium-mobile',
+      use: { ...devices['Pixel 7'] },
+      testIgnore: ['**/permission.spec.ts'],
+    },
+  ],
   // E2E 走开发服务器：使用 .env.e2e 强制开启 Mock，避免受 .env.development / .env.local 影响
   webServer: {
     // --mode e2e 加载 .env.e2e（优先级高于 .env.development / .env.local）

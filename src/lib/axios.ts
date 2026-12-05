@@ -9,6 +9,7 @@ import { createIntl, createIntlCache } from 'react-intl'
 import { toast } from 'sonner'
 
 import { LOCALE_KEY, messages, type Locale } from '@/i18n/context'
+import { recordAudit } from '@/lib/audit'
 import {
   clearToken,
   getRefreshToken,
@@ -21,7 +22,11 @@ import {
 import { cookie } from '@/lib/cookie'
 import { reportError } from '@/lib/error-reporter'
 import { doneProgress, startProgress } from '@/lib/progress'
+import { getTenantId, TENANT_HEADER } from '@/lib/tenant'
 import type { RefreshResult } from '@/types/auth'
+
+/** 携带审计计时信息的请求配置 */
+type AuditedConfig = InternalAxiosRequestConfig & { _auditStart?: number }
 
 /** 后端统一响应结构（按团队后端约定调整） */
 export interface ApiResponse<T = unknown> {
@@ -131,6 +136,9 @@ service.interceptors.request.use(
       const token = getToken()
       if (token) config.headers.Authorization = `Bearer ${token}`
     }
+    const tenantId = getTenantId()
+    if (tenantId) config.headers[TENANT_HEADER] = tenantId
+    ;(config as AuditedConfig)._auditStart = performance.now()
     return config
   },
   (error) => {
@@ -152,6 +160,23 @@ service.interceptors.response.use(
       const message = res.message || getIntl().formatMessage({ id: 'error.requestFailed' })
       toast.error(message)
       return Promise.reject(new Error(message))
+    }
+
+    const audited = response.config as AuditedConfig
+    const method = (audited.method ?? 'GET').toUpperCase()
+    // 只记录写操作，避免 GET 成功请求淹没审计日志
+    if (['POST', 'PUT', 'PATCH', 'DELETE'].includes(method)) {
+      recordAudit({
+        type: 'request',
+        action: `${method} ${audited.url ?? ''}`,
+        status: 'success',
+        target: audited.url,
+        actor: { tenantId: getTenantId() },
+        metadata: {
+          status: response.status,
+          durationMs: Math.round(performance.now() - (audited._auditStart ?? performance.now())),
+        },
+      })
     }
     return response
   },
@@ -218,6 +243,15 @@ service.interceptors.response.use(
     if (!status || status >= 500) {
       reportError(error, { scope: 'http', status, url: error.config?.url })
     }
+
+    recordAudit({
+      type: 'request',
+      action: `${(config?.method ?? 'GET').toUpperCase()} ${config?.url ?? ''}`,
+      status: 'failure',
+      target: config?.url,
+      actor: { tenantId: getTenantId() },
+      metadata: { status, message },
+    })
 
     toast.error(message)
     return Promise.reject(error)

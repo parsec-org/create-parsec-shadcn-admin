@@ -36,6 +36,14 @@ jobs:
       - name: Lint
         run: pnpm lint
 
+      - name: Format check
+        run: pnpm format:check
+
+      - name: OpenAPI types in sync
+        run: |
+          pnpm codegen
+          git diff --exit-code -- src/types/api.generated.ts
+
       - name: Typecheck
         run: pnpm typecheck
 
@@ -76,8 +84,8 @@ jobs:
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
 
-      - name: Install Playwright browser
-        run: pnpm exec playwright install --with-deps chromium
+      - name: Install Playwright browsers
+        run: pnpm exec playwright install --with-deps
 
       - name: Run E2E
         run: pnpm test:e2e

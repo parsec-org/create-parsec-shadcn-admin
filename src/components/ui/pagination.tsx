@@ -37,12 +37,13 @@ function PaginationLink({
   isActive,
   size = 'icon',
   ...props
-}: React.ComponentProps<'a'> & {
+}: React.ComponentProps<'button'> & {
   isActive?: boolean
   size?: 'default' | 'sm' | 'lg' | 'icon'
 }) {
   return (
-    <a
+    <button
+      type="button"
       aria-current={isActive ? 'page' : undefined}
       data-slot="pagination-link"
       data-active={isActive}

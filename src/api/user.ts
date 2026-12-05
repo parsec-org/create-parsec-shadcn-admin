@@ -1,29 +1,23 @@
 import { http } from '@/lib/axios'
 import type { PageParams, PageResult } from '@/types/api'
+import type { components } from '@/types/api.generated'
+
+type ApiUser = components['schemas']['User']
+type ApiUserInput = components['schemas']['UserInput']
 
 /** 请求可选项：signal 用于组件卸载 / 参数变化时取消在途请求 */
 export interface RequestOptions {
   signal?: AbortSignal
 }
 
-/** 用户实体（字段以后端 /users 返回为准） */
-export interface User {
-  id: string
-  name: string
-  email: string
-  /** 角色编码；后端可能返回内置角色以外的值，展示时不要直接当 i18n key 用 */
+/** 用户实体：字段来自 OpenAPI 契约，role 放宽为 string 以兼容后端新增角色 */
+export interface User extends Omit<ApiUser, 'role'> {
   role: string
-  status: 'active' | 'disabled'
-  /** 创建时间，格式 `YYYY-MM-DD HH:mm:ss` */
-  createdAt: string
 }
 
-/** 新建 / 编辑用户的入参 */
-export interface UserInput {
-  name: string
-  email: string
+/** 新建 / 编辑用户的入参（基于 OpenAPI 契约，role 同样放宽） */
+export interface UserInput extends Omit<ApiUserInput, 'role'> {
   role: string
-  status: User['status']
 }
 
 /** 分页查询用户 */

@@ -18,6 +18,8 @@ interface ImportMetaEnv {
   readonly VITE_ERROR_REPORT_URL?: string
   /** 空闲超时分钟数（默认 30，提前提醒后自动登出） */
   readonly VITE_IDLE_TIMEOUT_MINUTES?: string
+  /** 审计日志批量上报地址（可选，POST JSON） */
+  readonly VITE_AUDIT_REPORT_URL?: string
 }
 
 interface ImportMeta {

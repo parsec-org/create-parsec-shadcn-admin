@@ -14,8 +14,8 @@ info:
     4. 命中 Mock 路由的请求会先延迟 `VITE_MOCK_DELAY`（默认 300ms）再返回。
 
     ## 响应约定（重要）
-    - Mock 层 **始终返回 HTTP 200**，异常通过响应体中的业务码 `code` 表达；仅当 handler 显式设置
-      `status >= 400` 时 adapter 才会抛出 `AxiosError`（当前所有 Mock 路由均未使用）。
+    - Mock 层默认返回 HTTP 200，异常通过响应体中的业务码 `code` 表达；需要触发前端 401 链路时
+      （`/auth/refresh` 无效令牌、`mock-token.expired.*` 访问 profile），handler 显式返回 HTTP 401。
     - 统一响应体为 `{ code, message, data }`，前端判定 `code ∈ {0, 200}` 为成功，否则 `toast.error(message)` 并 reject。
     - 业务错误码：
       | code  | 含义               | 触发场景 |
@@ -25,7 +25,8 @@ info:
       | 40400 | 资源不存在         | 用户 id 不存在 |
 
     ## 登录态
-    - token 形如 `mock-token.<role>.<timestamp>`，前端以 `Authorization: Bearer <token>` 携带。
+    - 访问令牌形如 `mock-token.<role>.<timestamp>`，前端以 `Authorization: Bearer <token>` 携带；
+      刷新令牌形如 `mock-refresh.<role>.<timestamp>`，用于 `POST /auth/refresh` 续期（支持轮换）。
     - Mock 仅从 token 的第二段解析角色，**不校验签名与过期时间**。
     - 登录时角色由邮箱前缀决定：`guest*` → `guest`，`editor*` → `editor`，其余 → `admin`。
     - 权限码取自 `src/lib/permissions.ts` 的 `ROLE_PERMISSIONS`：
@@ -181,6 +182,52 @@ paths:
                     code: 0
                     message: ok
                     data: null
+
+  /auth/refresh:
+    post:
+      tags: [auth]
+      summary: 刷新访问令牌
+      description: |
+        以刷新令牌换取新的访问令牌；轮换场景下同时返回新的刷新令牌。
+        令牌形如 `mock-refresh.<role>.<timestamp>`，非法令牌返回 HTTP 401。
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [refreshToken]
+              properties:
+                refreshToken:
+                  type: string
+                  example: mock-refresh.admin.1700000000000
+      responses:
+        '200':
+          description: HTTP 200，业务结果见 code
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/ApiResponse'
+                  - type: object
+                    properties:
+                      data:
+                        $ref: '#/components/schemas/RefreshResult'
+              examples:
+                success:
+                  value:
+                    code: 0
+                    message: ok
+                    data:
+                      token: mock-token.admin.1700000000100
+                      refreshToken: mock-refresh.admin.1700000000100
+        '401':
+          description: 刷新令牌无效或已过期
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiResponse'
 
   /users:
     get:
@@ -443,8 +490,24 @@ components:
         token:
           type: string
           example: mock-token.admin.1700000000000
+        refreshToken:
+          type: string
+          description: 刷新令牌；后端暂未下发时可缺省
+          example: mock-refresh.admin.1700000000000
         user:
           $ref: '#/components/schemas/AuthUser'
+
+    RefreshResult:
+      type: object
+      required: [token]
+      properties:
+        token:
+          type: string
+          example: mock-token.admin.1700000000100
+        refreshToken:
+          type: string
+          description: 轮换后的新刷新令牌，未轮换时可缺省
+          example: mock-refresh.admin.1700000000100
 
     AuthUser:
       type: object
@@ -477,6 +540,10 @@ components:
           type: string
           description: 头像地址（Mock 不返回）
           nullable: true
+        tenantId:
+          type: string
+          description: 租户 ID（多租户部署时下发，演示固定 tenant-demo）
+          example: tenant-demo
 
     User:
       type: object

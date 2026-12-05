@@ -236,6 +236,7 @@ addErrorReporter((error, context) => Sentry.captureException(error, { extra: con
 | `VITE_API_TRUST_HTTP_STATUS`     | `false`                    | 跳过业务码校验；仅开发环境生效           |
 | `VITE_API_GRANT_ALL_PERMISSIONS` | `false`                    | 下发全权限；仅开发环境生效               |
 | `VITE_IDLE_TIMEOUT_MINUTES`      | `30`                       | 空闲多久后提醒并自动登出（分钟）         |
+| `VITE_AUDIT_REPORT_URL`          | 空                         | 审计日志批量上报地址（POST JSON）        |
 
 模板：`.env.example`；开发与生产默认值见 `.env.development` / `.env.production`。
 
@@ -248,6 +249,9 @@ addErrorReporter((error, context) => Sentry.captureException(error, { extra: con
 - **列表页抽象**：`DataTable` 统一表格渲染 / 骨架屏 / 空态，`TablePagination` 统一分页，`useUsers` 统一查询与变更；列表页只保留页面编排与列定义
 - **请求取消**：所有 API 接受 `AbortSignal`，数据 Hooks 在参数变化或组件卸载时取消在途请求
 - **i18n 类型约束**：英文文案以中文 key 集合做 `satisfies` 约束，漏翻在编译期报错；开发期缺失翻译会输出告警
+- **契约驱动类型**：`pnpm codegen` 从 `docs/openapi.yaml` 生成 `src/types/api.generated.ts`，登录 / 刷新 / 用户实体直接复用契约类型；CI 会校验生成文件与契约一致
+- **多租户与审计**：`AuthUser.tenantId` 由后端下发，axios 自动注入 `X-Tenant-Id`；`lib/audit.ts` 记录登录、登出、写操作与越权访问，满 20 条批量上报，可通过 `setAuditReporter` 接入任意日志平台
+- **无障碍静态检查**：ESLint 启用 `jsx-a11y` 推荐规则，伪链接已改为语义化按钮
 
 ## 可用脚本
 
@@ -259,6 +263,7 @@ addErrorReporter((error, context) => Sentry.captureException(error, { extra: con
 | `pnpm lint` / `pnpm lint:fix`       | ESLint                    |
 | `pnpm format` / `pnpm format:check` | Prettier                  |
 | `pnpm typecheck`                    | TypeScript 类型检查       |
+| `pnpm codegen`                      | 从 OpenAPI 生成类型       |
 | `pnpm test`                         | 运行单元测试              |
 | `pnpm test:watch`                   | 监听模式                  |
 | `pnpm test:coverage`                | 覆盖率报告（`coverage/`） |
@@ -270,7 +275,8 @@ addErrorReporter((error, context) => Sentry.captureException(error, { extra: con
 ### 单元 / 集成测试（Vitest）
 
 - 环境配置：`vitest.config.ts`、`src/test/setup.ts`（jsdom + Radix 所需 API mock）
-- 覆盖范围：权限与路由过滤、Cookie、登录态状态机、ErrorBoundary、用户列表页（含查询/错误重试）、Mock 处理器
+- 覆盖范围：权限与路由过滤、Cookie、双令牌与 401 刷新重放、审计与租户上下文、登录态状态机、ErrorBoundary、用户列表页（含查询/错误重试）、Mock 处理器
+- 覆盖率设有防回退阈值（Stmts 38 / Branch 30 / Funcs 32 / Lines 39），生成类型文件不计入统计
 - 约定：测试文件放在被测模块同级 `__tests__/` 目录
 
 ```bash
@@ -282,7 +288,8 @@ pnpm test
 - 配置：`playwright.config.ts`，用例位于 `e2e/`
 - 自带 Mock 数据，无需后端；自动启动开发服务器（`127.0.0.1:4173`），本地可与已运行 dev server 并存
 - 覆盖：未登录跳转与回跳、刷新保持登录、退出登录、角色菜单/路由/按钮权限、关键词搜索、分页、详情跳转
-- 首次运行需安装浏览器：`pnpm exec playwright install chromium`
+- 4 个项目：Chromium、Firefox、WebKit 桌面端 + Chromium 移动端（`Pixel 7`）；移动端跳过依赖桌面侧边栏的权限用例
+- 首次运行需安装全部浏览器：`pnpm exec playwright install --with-deps`
 
 ```bash
 pnpm test:e2e          # 无头模式
@@ -293,8 +300,8 @@ pnpm test:e2e:ui       # UI 调试
 
 `.github/workflows/ci.yml` 包含两个并行 Job：
 
-1. **verify**：`pnpm install --frozen-lockfile` → `lint` → `typecheck` → `test:coverage` → `build`，上传覆盖率产物
-2. **e2e**：安装 Chromium 后执行 `pnpm test:e2e`，失败时上传 Playwright 报告
+1. **verify**：`pnpm install --frozen-lockfile` → `lint` → `format:check` → `codegen` 一致性校验 → `typecheck` → `test:coverage` → `build`，上传覆盖率产物
+2. **e2e**：安装全部浏览器后执行 `pnpm test:e2e`（4 个项目），失败时上传 Playwright 报告
 
 > 新增依赖后请在本地执行 `pnpm install` 更新 `pnpm-lock.yaml` 并一并提交，否则 CI 的 frozen lockfile 校验会失败。
 
@@ -314,6 +321,8 @@ E2E 通过 `vite --mode e2e` 启动开发服务器，固定加载 `.env.e2e`（�
 - [ ] 后端接口路径与统一响应结构对齐（`lib/axios.ts` 的 `SUCCESS_CODES`）
 - [ ] 接入真实鉴权：`api/auth.ts` 替换为真实接口，权限码由后端下发；后端需提供 `POST /auth/refresh`（轮换时返回新 `refreshToken`）
 - [ ] 配置 `VITE_ERROR_REPORT_URL`，或替换为 Sentry / ARMS（`addErrorReporter`）
+- [ ] 配置 `VITE_AUDIT_REPORT_URL` 或注入自定义 `setAuditReporter`；多租户部署时确认后端下发 `tenantId`
+- [ ] 修改接口契约后执行 `pnpm codegen` 并提交生成文件
 - [ ] 配置接口网关 / 反向代理，确认 401、403 跳转符合预期；容器 `/healthz` 可用于探活
 - [ ] 执行 `pnpm lint && pnpm typecheck && pnpm test && pnpm test:e2e && pnpm build`
 

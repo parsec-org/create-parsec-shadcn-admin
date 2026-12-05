@@ -1,3 +1,5 @@
+import type { components } from './api.generated'
+
 /** 登录请求参数 */
 export interface LoginParams {
   email: string
@@ -15,19 +17,14 @@ export interface AuthUser {
   permissions: string[]
   /** 头像地址 */
   avatar?: string
+  /** 租户 ID，多租户部署时由后端下发；单租户部署可缺省 */
+  tenantId?: string
 }
 
-/** 登录响应 */
-export interface LoginResult {
-  token: string
-  /** 刷新令牌；后端暂未下发时可缺省，缺省时 401 直接登出 */
-  refreshToken?: string
+/** 登录响应：令牌字段由 OpenAPI 契约生成，user 放宽为本项目 AuthUser */
+export interface LoginResult extends Omit<components['schemas']['LoginResult'], 'user'> {
   user: AuthUser
 }
 
-/** 刷新令牌响应 */
-export interface RefreshResult {
-  token: string
-  /** 服务端支持轮换时返回新的刷新令牌 */
-  refreshToken?: string
-}
+/** 刷新令牌响应（直接复用 OpenAPI 契约） */
+export type RefreshResult = components['schemas']['RefreshResult']

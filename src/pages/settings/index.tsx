@@ -381,16 +381,15 @@ export default function SettingsPage() {
                       { id: 'settings.notify.mobileDesc' },
                       {
                         link: (
-                          <a
-                            href="#"
+                          <button
+                            type="button"
                             className="underline underline-offset-4"
-                            onClick={(event) => {
-                              event.preventDefault()
+                            onClick={() =>
                               toast.info(intl.formatMessage({ id: 'settings.notify.mobileLink' }))
-                            }}
+                            }
                           >
                             {intl.formatMessage({ id: 'settings.notify.mobileLink' })}
-                          </a>
+                          </button>
                         ),
                       },
                     )}

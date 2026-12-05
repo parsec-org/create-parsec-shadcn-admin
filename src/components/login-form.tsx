@@ -112,16 +112,13 @@ export function LoginForm({ className, ...props }: ComponentProps<'form'>) {
               <FormItem>
                 <div className="flex items-center justify-between">
                   <FormLabel>{intl.formatMessage({ id: 'login.password' })}</FormLabel>
-                  <a
-                    href="#"
-                    onClick={(e) => {
-                      e.preventDefault()
-                      toast.info(intl.formatMessage({ id: 'login.resetPassword' }))
-                    }}
+                  <button
+                    type="button"
+                    onClick={() => toast.info(intl.formatMessage({ id: 'login.resetPassword' }))}
                     className="text-muted-foreground text-sm underline-offset-4 hover:underline"
                   >
                     {intl.formatMessage({ id: 'login.forgot' })}
-                  </a>
+                  </button>
                 </div>
                 <FormControl>
                   <Input type="password" {...field} />
@@ -162,16 +159,13 @@ export function LoginForm({ className, ...props }: ComponentProps<'form'>) {
 
         <div className="text-center text-sm">
           {intl.formatMessage({ id: 'login.noAccount' })}{' '}
-          <a
-            href="#"
-            onClick={(e) => {
-              e.preventDefault()
-              toast.info(intl.formatMessage({ id: 'login.registerDemo' }))
-            }}
+          <button
+            type="button"
+            onClick={() => toast.info(intl.formatMessage({ id: 'login.registerDemo' }))}
             className="underline underline-offset-4"
           >
             {intl.formatMessage({ id: 'login.register' })}
-          </a>
+          </button>
         </div>
       </form>
     </Form>

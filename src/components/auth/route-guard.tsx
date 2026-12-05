@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react'
 import { Navigate } from 'react-router-dom'
 
+import { recordAudit } from '@/lib/audit'
 import { canAccessRoute } from '@/lib/route-access'
 import { useAuth } from '@/store/auth'
 import type { AppRoute } from '@/router/types'
@@ -17,6 +18,18 @@ export function RouteGuard({ route, children }: { route: AppRoute; children: Rea
     permissions: user?.permissions,
   })
 
-  if (!allowed) return <Navigate to="/403" replace />
+  if (!allowed) {
+    recordAudit({
+      type: 'permission-denied',
+      action: 'route.access',
+      status: 'failure',
+      target: route.path,
+      actor: user
+        ? { id: user.id, name: user.name, role: user.role, tenantId: user.tenantId }
+        : undefined,
+      metadata: { roles: route.roles, permissions: route.permissions },
+    })
+    return <Navigate to="/403" replace />
+  }
   return <>{children}</>
 }
