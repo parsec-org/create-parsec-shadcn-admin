@@ -4,7 +4,15 @@ import react from '@vitejs/plugin-react'
 import tailwindcss from '@tailwindcss/vite'
 
 // https://vite.dev/config/
-export default defineConfig(({ mode }) => {
+export default defineConfig(({ command, mode }) => {
+  // 某些终端 / IDE 会预置 NODE_ENV=production。dev server 若沿用它，
+  // 依赖预构建会把 react 解析成生产版本（react-jsx-dev-runtime.production.js 没有 jsxDEV），
+  // 而源码仍按 dev 转换，于是报「_jsxDEV is not a function」/「Cannot read properties of null」。
+  // 因此启动 dev / preview 时固定为 development。
+  if (command === 'serve' && process.env.NODE_ENV === 'production') {
+    process.env.NODE_ENV = 'development'
+  }
+
   const env = loadEnv(mode, process.cwd(), '')
   const apiBase = env.VITE_API_BASE_URL || '/api'
   const proxyTarget = env.VITE_PROXY_TARGET
@@ -15,6 +23,9 @@ export default defineConfig(({ mode }) => {
       alias: {
         '@': path.resolve(import.meta.dirname, './src'),
       },
+      // pnpm 的软链接结构下，若某个依赖自带了另一份 React，
+      // 会出现「两份 React 实例 → hooks dispatcher 为 null」的问题，这里强制去重
+      dedupe: ['react', 'react-dom'],
     },
     server: {
       port: 5173,
