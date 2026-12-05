@@ -3,6 +3,18 @@ import { defineConfig, devices } from '@playwright/test'
 const PORT = 4173
 const BASE_URL = `http://127.0.0.1:${PORT}`
 
+/**
+ * 给 webServer 子进程准备环境变量：剔除 NODE_OPTIONS。
+ * WebStorm / JetBrains 插件会通过 NODE_OPTIONS 注入 fs 相关 shim，
+ * 它会拦截 Vite 清理依赖缓存与 Playwright 清理产物目录，
+ * 报错「--file parameter is required」并导致 dev server 启动失败 / E2E 超时。
+ */
+const webServerEnv = Object.fromEntries(
+  Object.entries(process.env).filter(
+    ([key, value]) => key !== 'NODE_OPTIONS' && value !== undefined,
+  ),
+) as Record<string, string>
+
 export default defineConfig({
   testDir: './e2e',
   fullyParallel: true,
@@ -26,5 +38,6 @@ export default defineConfig({
     url: BASE_URL,
     reuseExistingServer: !process.env.CI,
     timeout: 120_000,
+    env: webServerEnv,
   },
 })
