@@ -1,5 +1,5 @@
 /** 简体中文文案 */
-const zhCN: Record<string, string> = {
+const zhCN = {
   // 通用
   'common.cancel': '取消',
   'common.save': '保存修改',
@@ -249,6 +249,10 @@ const zhCN: Record<string, string> = {
   'role.editor': '编辑',
   'role.guest': '访客',
   'role.operator': '运营',
-}
+
+  // 会话
+  'session.idleWarning': '长时间未操作，即将自动退出登录',
+  'session.stay': '继续使用',
+} as const satisfies Record<string, string>
 
 export default zhCN

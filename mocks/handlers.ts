@@ -1,6 +1,6 @@
 import type { User, UserInput } from '@/api/user'
 import { getRolePermissions } from '@/lib/permissions'
-import type { AuthUser, LoginResult } from '@/types/auth'
+import type { AuthUser, LoginResult, RefreshResult } from '@/types/auth'
 import { createMockUser, findUser, listUsers, removeMockUser, updateMockUser } from './data/users'
 
 /** Mock 业务码 */
@@ -66,6 +66,13 @@ function parseTokenRole(authorization?: string): string | null {
   return role ?? null
 }
 
+/** 刷新令牌形如：mock-refresh.admin.1700000000000 */
+function parseRefreshToken(token?: string): string | null {
+  if (!token) return null
+  const [, role] = token.split('.')
+  return role ?? null
+}
+
 const routes: MockRoute[] = [
   {
     method: 'POST',
@@ -78,7 +85,25 @@ const routes: MockRoute[] = [
       const role = resolveRole(email)
       const result: LoginResult = {
         token: `mock-token.${role}.${Date.now()}`,
+        refreshToken: `mock-refresh.${role}.${Date.now()}`,
         user: buildUser(role, email),
+      }
+      return { data: result }
+    },
+  },
+  {
+    method: 'POST',
+    pattern: '/auth/refresh',
+    handler: ({ body }) => {
+      const { refreshToken } = (body ?? {}) as { refreshToken?: string }
+      const role = parseRefreshToken(refreshToken)
+      if (!role) {
+        return { status: 401, code: MOCK_CODE.unauthorized, message: '刷新令牌无效' }
+      }
+      // 轮换：返回新访问令牌与新刷新令牌
+      const result: RefreshResult = {
+        token: `mock-token.${role}.${Date.now()}`,
+        refreshToken: `mock-refresh.${role}.${Date.now()}`,
       }
       return { data: result }
     },
@@ -88,8 +113,13 @@ const routes: MockRoute[] = [
     pattern: '/auth/profile',
     handler: ({ authorization }) => {
       const role = parseTokenRole(authorization)
-      if (!role) {
-        return { code: MOCK_CODE.unauthorized, message: '登录已过期，请重新登录' }
+      if (!role || role === 'expired') {
+        // 用真实 HTTP 401 触发 axios 的刷新重放链路（业务码 40100 不会触发）
+        return {
+          status: 401,
+          code: MOCK_CODE.unauthorized,
+          message: '登录已过期，请重新登录',
+        }
       }
       return { data: buildUser(role, `${role}@example.com`) }
     },

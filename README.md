@@ -224,17 +224,30 @@ addErrorReporter((error, context) => Sentry.captureException(error, { extra: con
 
 ## 环境变量
 
-| 变量                      | 默认                       | 说明                                     |
-| ------------------------- | -------------------------- | ---------------------------------------- |
-| `VITE_API_BASE_URL`       | `/api`                     | 接口前缀                                 |
-| `VITE_APP_TITLE`          | -                          | 应用标题                                 |
-| `VITE_APP_STORAGE_PREFIX` | 空                         | Cookie 键前缀                            |
-| `VITE_ENABLE_MOCK`        | 开发 `true` / 生产 `false` | 是否启用 Mock                            |
-| `VITE_MOCK_DELAY`         | `300`                      | Mock 延迟（ms）                          |
-| `VITE_PROXY_TARGET`       | 空                         | 开发代理目标，配置后 `/api` 转发真实后端 |
-| `VITE_ERROR_REPORT_URL`   | 空                         | 生产错误上报地址（POST JSON）            |
+| 变量                             | 默认                       | 说明                                     |
+| -------------------------------- | -------------------------- | ---------------------------------------- |
+| `VITE_API_BASE_URL`              | `/api`                     | 接口前缀                                 |
+| `VITE_APP_TITLE`                 | -                          | 应用标题                                 |
+| `VITE_APP_STORAGE_PREFIX`        | 空                         | Cookie 键前缀                            |
+| `VITE_ENABLE_MOCK`               | 开发 `true` / 生产 `false` | 是否启用 Mock                            |
+| `VITE_MOCK_DELAY`                | `300`                      | Mock 延迟（ms）                          |
+| `VITE_PROXY_TARGET`              | 空                         | 开发代理目标，配置后 `/api` 转发真实后端 |
+| `VITE_ERROR_REPORT_URL`          | 空                         | 生产错误上报地址（POST JSON）            |
+| `VITE_API_TRUST_HTTP_STATUS`     | `false`                    | 跳过业务码校验；仅开发环境生效           |
+| `VITE_API_GRANT_ALL_PERMISSIONS` | `false`                    | 下发全权限；仅开发环境生效               |
+| `VITE_IDLE_TIMEOUT_MINUTES`      | `30`                       | 空闲多久后提醒并自动登出（分钟）         |
 
 模板：`.env.example`；开发与生产默认值见 `.env.development` / `.env.production`。
+
+> 生产构建会在 `vite.config.ts` 中断言 `VITE_ENABLE_MOCK`、`VITE_API_TRUST_HTTP_STATUS`、`VITE_API_GRANT_ALL_PERMISSIONS` 不得为 `true`；即使绕过构建期检查，运行时也会强制忽略后两者。
+
+## 会话与可复用层
+
+- **双令牌会话**：访问令牌 15 分钟、刷新令牌 7 天，均存于 Cookie（生产强制 `secure`）；HTTP 401 时自动调用 `/auth/refresh` 续期，并排队重放并发请求，刷新失败才清理登录态并跳转
+- **空闲超时**：`IdleTimeoutGuard` 在 `VITE_IDLE_TIMEOUT_MINUTES` 无操作后提示，15 秒内无响应自动登出，可点击「继续使用」重置
+- **列表页抽象**：`DataTable` 统一表格渲染 / 骨架屏 / 空态，`TablePagination` 统一分页，`useUsers` 统一查询与变更；列表页只保留页面编排与列定义
+- **请求取消**：所有 API 接受 `AbortSignal`，数据 Hooks 在参数变化或组件卸载时取消在途请求
+- **i18n 类型约束**：英文文案以中文 key 集合做 `satisfies` 约束，漏翻在编译期报错；开发期缺失翻译会输出告警
 
 ## 可用脚本
 
@@ -297,12 +310,24 @@ E2E 通过 `vite --mode e2e` 启动开发服务器，固定加载 `.env.e2e`（�
 
 ## 上线前检查清单
 
-- [ ] `VITE_ENABLE_MOCK=false`，确认生产包不包含 Mock 数据
+- [x] 联调宽松开关在生产构建中被断言禁止，运行时一律忽略
 - [ ] 后端接口路径与统一响应结构对齐（`lib/axios.ts` 的 `SUCCESS_CODES`）
-- [ ] 接入真实鉴权：`api/auth.ts` 替换为真实接口，权限码由后端下发
+- [ ] 接入真实鉴权：`api/auth.ts` 替换为真实接口，权限码由后端下发；后端需提供 `POST /auth/refresh`（轮换时返回新 `refreshToken`）
 - [ ] 配置 `VITE_ERROR_REPORT_URL`，或替换为 Sentry / ARMS（`addErrorReporter`）
-- [ ] 配置接口网关 / 反向代理，确认 401、403 跳转符合预期
+- [ ] 配置接口网关 / 反向代理，确认 401、403 跳转符合预期；容器 `/healthz` 可用于探活
 - [ ] 执行 `pnpm lint && pnpm typecheck && pnpm test && pnpm test:e2e && pnpm build`
+
+## 容器化部署
+
+`Dockerfile` 采用多阶段构建：Node 22 + pnpm 10 产出 `dist`，再由 nginx 提供静态服务。镜像内置 `/healthz` 探活端点；开发与预览环境由 Vite 插件提供同名端点，行为一致。
+
+```bash
+docker build -t parsec-admin:latest .
+docker run --rm -p 8080:80 parsec-admin:latest
+curl http://localhost:8080/healthz   # ok
+```
+
+`nginx.conf` 已包含 SPA history 路由回退、带哈希静态资源长期缓存与安全响应头；生产环境仍需把 `/api` 反向代理到真实后端（或在更外层网关完成）。
 
 ## 文档
 

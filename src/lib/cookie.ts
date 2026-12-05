@@ -68,13 +68,14 @@ export const cookie = {
     }
   },
 
-  /** 删除指定 Cookie */
+  /** 删除指定 Cookie（path / domain / secure 等属性需与写入时一致） */
   del(key: string, options: CookieOptions = {}): void {
     writeCookie(prefixKey(key), '', {
       ...DEFAULT_OPTIONS,
+      ...options,
+      // 删除语义不可被调用方覆盖，否则 Cookie 会被写成空值而不是被清除
       maxAge: 0,
       expires: new Date(0),
-      ...options,
     })
   },
 

@@ -16,6 +16,8 @@ interface ImportMetaEnv {
   readonly VITE_API_GRANT_ALL_PERMISSIONS?: string
   /** 生产环境错误上报地址（可选） */
   readonly VITE_ERROR_REPORT_URL?: string
+  /** 空闲超时分钟数（默认 30，提前提醒后自动登出） */
+  readonly VITE_IDLE_TIMEOUT_MINUTES?: string
 }
 
 interface ImportMeta {

@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 
 import type { User } from '@/api/user'
 import { matchMockRoute } from '../handlers'
-import type { LoginResult } from '@/types/auth'
+import type { LoginResult, RefreshResult } from '@/types/auth'
 
 describe('mock handlers', () => {
   it('解析路径参数并返回用户详情', async () => {
@@ -56,6 +56,56 @@ describe('mock handlers', () => {
     })
 
     expect(response.code).toBe(40100)
+  })
+
+  it('登录时同时下发刷新令牌', async () => {
+    const matched = matchMockRoute('POST', '/auth/login')
+    const response = await matched!.route.handler({
+      method: 'POST',
+      path: '/auth/login',
+      params: {},
+      body: { email: 'admin@example.com', password: '123456' },
+    })
+
+    expect((response.data as LoginResult).refreshToken).toContain('mock-refresh.admin')
+  })
+
+  it('刷新令牌可轮换出新的访问令牌', async () => {
+    const matched = matchMockRoute('POST', '/auth/refresh')
+    const response = await matched!.route.handler({
+      method: 'POST',
+      path: '/auth/refresh',
+      params: {},
+      body: { refreshToken: 'mock-refresh.editor.1' },
+    })
+
+    const result = response.data as RefreshResult
+    expect(result.token).toContain('mock-token.editor')
+    expect(result.refreshToken).toContain('mock-refresh.editor')
+  })
+
+  it('无效刷新令牌返回 HTTP 401', async () => {
+    const matched = matchMockRoute('POST', '/auth/refresh')
+    const response = await matched!.route.handler({
+      method: 'POST',
+      path: '/auth/refresh',
+      params: {},
+      body: { refreshToken: 'invalid' },
+    })
+
+    expect(response.status).toBe(401)
+  })
+
+  it('过期访问令牌以 HTTP 401 返回，触发刷新链路', async () => {
+    const matched = matchMockRoute('GET', '/auth/profile')
+    const response = await matched!.route.handler({
+      method: 'GET',
+      path: '/auth/profile',
+      params: {},
+      authorization: 'Bearer mock-token.expired.1',
+    })
+
+    expect(response.status).toBe(401)
   })
 
   it('未命中的请求返回 null（透传真实请求）', () => {

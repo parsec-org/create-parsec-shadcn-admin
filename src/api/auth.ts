@@ -1,9 +1,18 @@
 import { http } from '@/lib/axios'
-import type { AuthUser, LoginParams, LoginResult } from '@/types/auth'
+import type { AuthUser, LoginParams, LoginResult, RefreshResult } from '@/types/auth'
 
 /** 账号密码登录 */
 export function login(data: LoginParams) {
   return http.post<LoginResult>('/auth/login', data)
+}
+
+/** 刷新访问令牌：标记跳过刷新拦截，避免 401 递归 */
+export function refreshAccessToken(refreshToken: string) {
+  return http.post<RefreshResult>(
+    '/auth/refresh',
+    { refreshToken },
+    { headers: { 'X-Skip-Refresh': '1' } },
+  )
 }
 
 /** 获取当前登录用户信息（含角色与权限码） */

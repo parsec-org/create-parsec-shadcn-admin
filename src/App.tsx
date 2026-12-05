@@ -1,6 +1,7 @@
 import { QueryClientProvider } from '@tanstack/react-query'
 import { RouterProvider } from 'react-router-dom'
 
+import { IdleTimeoutGuard } from '@/components/auth/idle-timeout-guard'
 import { ErrorBoundary } from '@/components/error-boundary'
 import { Toaster } from '@/components/ui/sonner'
 import { TooltipProvider } from '@/components/ui/tooltip'
@@ -20,6 +21,7 @@ function App() {
       <I18nProvider>
         <ThemeProvider>
           <AuthProvider>
+            <IdleTimeoutGuard />
             <TooltipProvider>
               <ErrorBoundary>
                 <RouterProvider router={router} />

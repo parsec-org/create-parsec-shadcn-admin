@@ -2,7 +2,13 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useState } 
 import type { ReactNode } from 'react'
 
 import { getProfile, login as loginRequest, logout as logoutRequest } from '@/api/auth'
-import { AUTH_UNAUTHORIZED_EVENT, clearToken, getToken, setToken } from '@/lib/auth'
+import {
+  AUTH_UNAUTHORIZED_EVENT,
+  clearToken,
+  getToken,
+  setRefreshToken,
+  setToken,
+} from '@/lib/auth'
 import { hasPermission as checkPermission, hasRole as checkRole, WILDCARD } from '@/lib/permissions'
 import { queryClient } from '@/lib/query-client'
 import type { AuthUser, LoginParams } from '@/types/auth'
@@ -25,9 +31,12 @@ const AuthContext = createContext<AuthContextValue | null>(null)
  * 是否忽略后端下发的 permissions、按全权限处理。
  * Apifox 等「只描述 schema」的在线 Mock 会给 role / permissions 生成随机值，
  * 导致所有带权限码的路由被拦截到 403；联调时可临时开启
- * VITE_API_GRANT_ALL_PERMISSIONS=true。真实后端请务必关闭。
+ * VITE_API_GRANT_ALL_PERMISSIONS=true。
+ * 生产构建一律忽略该开关（vite.config.ts 还会在构建期断言禁止开启），
+ * 真实后端请务必关闭。
  */
-const GRANT_ALL_PERMISSIONS = import.meta.env.VITE_API_GRANT_ALL_PERMISSIONS === 'true'
+const GRANT_ALL_PERMISSIONS =
+  import.meta.env.DEV && import.meta.env.VITE_API_GRANT_ALL_PERMISSIONS === 'true'
 
 /** 按开关归一化登录用户（权限放宽时下发通配符） */
 function normalizeUser(user: AuthUser): AuthUser {
@@ -78,6 +87,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const login = useCallback(async (params: LoginParams) => {
     const result = await loginRequest(params)
     setToken(result.token)
+    if (result.refreshToken) setRefreshToken(result.refreshToken)
     setUser(normalizeUser(result.user))
     setStatus('authenticated')
     // 切换账号时丢弃上一个账号的缓存数据

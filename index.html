@@ -7,6 +7,33 @@
       href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>🚀</text></svg>"
     />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <script>
+      // 在首屏渲染前同步语言与主题，避免 lang 不一致和暗色模式闪白
+      ;(function () {
+        try {
+          var prefix = '%VITE_APP_STORAGE_PREFIX%'
+          function read(name) {
+            var item = document.cookie.split('; ').find(function (c) {
+              return c.indexOf(name + '=') === 0
+            })
+            return item ? decodeURIComponent(item.slice(name.length + 1)) : ''
+          }
+          var locale = read((prefix ? prefix + '-' : '') + 'parsec-admin-locale')
+          if (locale !== 'zh-CN' && locale !== 'en-US') {
+            locale =
+              (navigator.language || '').toLowerCase().indexOf('zh') === 0 ? 'zh-CN' : 'en-US'
+          }
+          document.documentElement.lang = locale
+
+          var theme = read('parsec-admin-theme')
+          var dark =
+            theme === 'dark' ||
+            (theme !== 'light' && window.matchMedia('(prefers-color-scheme: dark)').matches)
+          document.documentElement.classList.toggle('dark', dark)
+          document.documentElement.classList.toggle('light', !dark)
+        } catch (e) {}
+      })()
+    </script>
     <title>Parsec Admin</title>
   </head>
   <body>

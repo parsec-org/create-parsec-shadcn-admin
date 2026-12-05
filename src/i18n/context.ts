@@ -12,8 +12,11 @@ export const LOCALES: { value: Locale; label: string }[] = [
   { value: 'en-US', label: 'English' },
 ]
 
+/** 文案键集合：新增 key 时必须同步补齐所有语言，否则编译期报错 */
+type MessageKey = keyof typeof zhCN
+
 /** 各语言文案映射 */
-export const messages: Record<Locale, Record<string, string>> = {
+export const messages: Record<Locale, Record<MessageKey, string>> = {
   'zh-CN': zhCN,
   'en-US': enUS,
 }

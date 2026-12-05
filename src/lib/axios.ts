@@ -1,13 +1,27 @@
 import axios from 'axios'
-import type { AxiosError, AxiosInstance, AxiosRequestConfig } from 'axios'
+import type {
+  AxiosError,
+  AxiosInstance,
+  AxiosRequestConfig,
+  InternalAxiosRequestConfig,
+} from 'axios'
 import { createIntl, createIntlCache } from 'react-intl'
 import { toast } from 'sonner'
 
 import { LOCALE_KEY, messages, type Locale } from '@/i18n/context'
-import { clearToken, getToken, isAuthenticated, notifyUnauthorized } from '@/lib/auth'
+import {
+  clearToken,
+  getRefreshToken,
+  getToken,
+  isAuthenticated,
+  notifyUnauthorized,
+  setRefreshToken,
+  setToken,
+} from '@/lib/auth'
 import { cookie } from '@/lib/cookie'
 import { reportError } from '@/lib/error-reporter'
 import { doneProgress, startProgress } from '@/lib/progress'
+import type { RefreshResult } from '@/types/auth'
 
 /** 后端统一响应结构（按团队后端约定调整） */
 export interface ApiResponse<T = unknown> {
@@ -24,12 +38,60 @@ const SUCCESS_CODES = [0, 200]
  * Apifox 等「只描述 schema」的在线 Mock 会给 code / message 生成随机值
  * （实测 code 会在 0 / 200 / 40100 / 40400 之间随机），业务码不可用，
  * 联调时可临时开启 VITE_API_TRUST_HTTP_STATUS=true 走通流程。
- * 生产环境必须关闭：否则真实的业务失败会被当作成功。
+ * 生产构建一律忽略该开关（vite.config.ts 还会在构建期断言禁止开启），
+ * 否则真实的业务失败会被当作成功。
  */
-const TRUST_HTTP_STATUS = import.meta.env.VITE_API_TRUST_HTTP_STATUS === 'true'
+const TRUST_HTTP_STATUS =
+  import.meta.env.DEV && import.meta.env.VITE_API_TRUST_HTTP_STATUS === 'true'
 
-/** 401 并发去重：避免多个请求同时触发多次跳转 */
+/** 标记刷新请求本身，避免 401 递归刷新 */
+const SKIP_REFRESH_HEADER = 'X-Skip-Refresh'
+
+/** 登录态失效跳转去重：避免多个请求同时触发多次跳转 */
 let unauthorizedHandled = false
+
+/** 刷新令牌并发去重：同一时刻只发一个刷新请求，其余请求排队重放 */
+interface QueuedRequest {
+  config: InternalAxiosRequestConfig
+  resolve: (value: unknown) => void
+  reject: (reason?: unknown) => void
+}
+let isRefreshing = false
+let queue: QueuedRequest[] = []
+
+function flushQueue(error: unknown, token?: string) {
+  const pending = queue
+  queue = []
+  for (const item of pending) {
+    if (error || !token) {
+      item.reject(error ?? new Error('refresh failed'))
+      continue
+    }
+    item.config.headers.Authorization = `Bearer ${token}`
+    item.resolve(service.request(item.config))
+  }
+}
+
+function shouldSkipRefresh(config?: InternalAxiosRequestConfig): boolean {
+  return config?.headers?.get?.(SKIP_REFRESH_HEADER) === '1'
+}
+
+/** 用 refresh token 换取新的访问令牌；轮换响应中的 refresh token 时一并更新 */
+async function refreshAccessToken(): Promise<string> {
+  const refreshToken = getRefreshToken()
+  if (!refreshToken) throw new Error('refresh token missing')
+
+  // 直接用 service 而非 http.post：http 是本模块导出的封装，避免自引用
+  const response = await service.post<ApiResponse<RefreshResult>>(
+    '/auth/refresh',
+    { refreshToken },
+    { headers: { [SKIP_REFRESH_HEADER]: '1' } },
+  )
+  const result = response.data.data
+  setToken(result.token)
+  if (result.refreshToken) setRefreshToken(result.refreshToken)
+  return result.token
+}
 
 // 非组件环境（如拦截器）的国际化：按当前语言创建 intl 实例
 const intlCache = createIntlCache()
@@ -65,9 +127,9 @@ function handleUnauthorized() {
 service.interceptors.request.use(
   (config) => {
     startProgress()
-    const token = getToken()
-    if (token) {
-      config.headers.Authorization = `Bearer ${token}`
+    if (!shouldSkipRefresh(config)) {
+      const token = getToken()
+      if (token) config.headers.Authorization = `Bearer ${token}`
     }
     return config
   },
@@ -77,7 +139,7 @@ service.interceptors.request.use(
   },
 )
 
-// 响应拦截器：统一处理业务码与 HTTP 错误，并结束进度条
+// 响应拦截器：统一处理业务码、401 刷新重放与 HTTP 错误，并结束进度条
 service.interceptors.response.use(
   (response) => {
     doneProgress()
@@ -93,10 +155,42 @@ service.interceptors.response.use(
     }
     return response
   },
-  (error: AxiosError<ApiResponse>) => {
+  async (error: AxiosError<ApiResponse>) => {
     doneProgress()
     const intl = getIntl()
     const status = error.response?.status
+    const config = error.config as (InternalAxiosRequestConfig & { _retry?: boolean }) | undefined
+
+    // 访问令牌过期：用刷新令牌续期，并自动重放原请求（含并发请求）
+    if (
+      status === 401 &&
+      config &&
+      !shouldSkipRefresh(config) &&
+      !config._retry &&
+      getRefreshToken()
+    ) {
+      if (isRefreshing) {
+        return new Promise((resolve, reject) => {
+          queue.push({ config, resolve, reject })
+        })
+      }
+
+      isRefreshing = true
+      try {
+        const token = await refreshAccessToken()
+        flushQueue(null, token)
+        config.headers.Authorization = `Bearer ${token}`
+        config._retry = true
+        return service.request(config)
+      } catch (refreshError) {
+        flushQueue(refreshError)
+        handleUnauthorized()
+        return Promise.reject(refreshError)
+      } finally {
+        isRefreshing = false
+      }
+    }
+
     let message = error.message || intl.formatMessage({ id: 'error.network' })
 
     if (status === 401) {

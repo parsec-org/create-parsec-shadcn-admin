@@ -1,7 +1,44 @@
 import path from 'node:path'
-import { defineConfig, loadEnv } from 'vite'
+import type { ServerResponse } from 'node:http'
+import { defineConfig, loadEnv, type Plugin } from 'vite'
 import react from '@vitejs/plugin-react'
 import tailwindcss from '@tailwindcss/vite'
+
+/** 仅允许在开发环境开启的联调开关 */
+const DEV_ONLY_FLAGS = [
+  'VITE_API_TRUST_HTTP_STATUS',
+  'VITE_API_GRANT_ALL_PERMISSIONS',
+  'VITE_ENABLE_MOCK',
+] as const
+
+/** 生产构建禁止携带联调宽松开关，避免权限 / 业务码校验被绕过 */
+function assertProductionEnv(env: Record<string, string>): void {
+  const enabled = DEV_ONLY_FLAGS.filter((flag) => env[flag] === 'true')
+  if (enabled.length > 0) {
+    throw new Error(
+      `[config] 生产构建禁止开启：${enabled.join(', ')}，请在 .env.production 中设为 false 或删除。`,
+    )
+  }
+}
+
+/** dev / preview 提供与容器 nginx 一致的 /healthz 探活端点 */
+function healthCheckPlugin(): Plugin {
+  const respond = (res: ServerResponse) => {
+    res.statusCode = 200
+    res.setHeader('Content-Type', 'text/plain; charset=utf-8')
+    res.end('ok\n')
+  }
+
+  return {
+    name: 'healthz',
+    configureServer(server) {
+      server.middlewares.use('/healthz', (_req, res) => respond(res))
+    },
+    configurePreviewServer(server) {
+      server.middlewares.use('/healthz', (_req, res) => respond(res))
+    },
+  }
+}
 
 // https://vite.dev/config/
 export default defineConfig(({ command, mode }) => {
@@ -14,11 +51,13 @@ export default defineConfig(({ command, mode }) => {
   }
 
   const env = loadEnv(mode, process.cwd(), '')
+  if (mode === 'production' && command === 'build') assertProductionEnv(env)
+
   const apiBase = env.VITE_API_BASE_URL || '/api'
   const proxyTarget = env.VITE_PROXY_TARGET
 
   return {
-    plugins: [react(), tailwindcss()],
+    plugins: [react(), tailwindcss(), healthCheckPlugin()],
     resolve: {
       alias: {
         '@': path.resolve(import.meta.dirname, './src'),

@@ -86,11 +86,10 @@ describe('UsersPage', () => {
     await events.click(screen.getByRole('button', { name: '查询' }))
 
     await waitFor(() => {
-      expect(mockedGetUsers).toHaveBeenLastCalledWith({
-        page: 1,
-        pageSize: 10,
-        keyword: 'zhang',
-      })
+      expect(mockedGetUsers).toHaveBeenLastCalledWith(
+        { page: 1, pageSize: 10, keyword: 'zhang' },
+        { signal: expect.any(AbortSignal) },
+      )
     })
   })
 

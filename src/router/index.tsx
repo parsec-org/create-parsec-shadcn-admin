@@ -61,13 +61,18 @@ function collectRoutes(routes: AppRoute[]): RouteObject[] {
       } else if (item.redirect) {
         // 重定向项：path 为 "/" 时作为布局的 index 路由
         const path = item.path ?? '/'
+        const redirect = (
+          <RouteGuard route={item}>
+            <Navigate to={item.redirect} replace />
+          </RouteGuard>
+        )
         if (path === '/' || path === '') {
           if (!hasIndex) {
             hasIndex = true
-            result.push({ index: true, element: <Navigate to={item.redirect} replace /> })
+            result.push({ index: true, element: redirect })
           }
         } else {
-          result.push({ path: toRoutePath(path), element: <Navigate to={item.redirect} replace /> })
+          result.push({ path: toRoutePath(path), element: redirect })
         }
       } else if (item.path && item.component) {
         const path = toRoutePath(item.path)
@@ -117,8 +122,14 @@ function buildChildren(config: AppRoute[]): RouteObject[] {
     if (!Page) continue
 
     const layoutName = resolveLayoutName(item.layout)
+    const guardedPage = (
+      <RouteGuard route={item}>
+        <Page />
+      </RouteGuard>
+    )
+
     if (!layoutName) {
-      children.push({ path: item.path, element: <Page /> })
+      children.push({ path: item.path, element: guardedPage })
       continue
     }
 
@@ -127,7 +138,7 @@ function buildChildren(config: AppRoute[]): RouteObject[] {
       path: item.path,
       element: Layout ? <Layout /> : undefined,
       errorElement: <RouteError />,
-      children: [{ index: true, element: <Page /> }],
+      children: [{ index: true, element: guardedPage }],
     })
   }
 

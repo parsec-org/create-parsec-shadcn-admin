@@ -20,5 +20,14 @@ export interface AuthUser {
 /** 登录响应 */
 export interface LoginResult {
   token: string
+  /** 刷新令牌；后端暂未下发时可缺省，缺省时 401 直接登出 */
+  refreshToken?: string
   user: AuthUser
+}
+
+/** 刷新令牌响应 */
+export interface RefreshResult {
+  token: string
+  /** 服务端支持轮换时返回新的刷新令牌 */
+  refreshToken?: string
 }

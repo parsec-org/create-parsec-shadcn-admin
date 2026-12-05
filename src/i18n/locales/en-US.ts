@@ -1,5 +1,7 @@
 /** English messages */
-const enUS: Record<string, string> = {
+import type zhCN from './zh-CN'
+
+const enUS = {
   // Common
   'common.cancel': 'Cancel',
   'common.save': 'Save Changes',
@@ -256,6 +258,10 @@ const enUS: Record<string, string> = {
   'role.editor': 'Editor',
   'role.guest': 'Guest',
   'role.operator': 'Operator',
-}
+
+  // Session
+  'session.idleWarning': 'You have been idle, you will be signed out soon.',
+  'session.stay': 'Stay signed in',
+} satisfies Record<keyof typeof zhCN, string>
 
 export default enUS

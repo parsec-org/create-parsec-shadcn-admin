@@ -23,8 +23,9 @@ export function I18nProvider({ children }: { children: ReactNode }) {
         locale={locale}
         messages={messages[locale]}
         defaultLocale="zh-CN"
-        onError={() => {
-          // 缺失翻译时静默处理，避免控制台噪音（可按需改为输出警告）
+        onError={(error) => {
+          // 生产环境静默（react-intl 已有降级文案），开发环境暴露漏翻 key
+          if (import.meta.env.DEV) console.warn('[i18n]', error)
         }}
       >
         {children}
