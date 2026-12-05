@@ -1,1 +1,8 @@
-npx lint-staged
+#!/bin/sh
+# 提交前强制校验，任一环节失败即阻断提交：
+#   1. 类型检查（避免「Cannot find name X」这类错误进到 CI）
+#   2. 单元测试
+#   3. 暂存文件的 ESLint / Prettier
+pnpm typecheck
+pnpm test
+pnpm exec lint-staged

@@ -1,0 +1,8 @@
+#!/bin/sh
+# 推送前跑一次 E2E，与 CI 的 E2E job 保持一致；未安装浏览器时给出提示并跳过。
+if pnpm exec playwright install --list 2>/dev/null | grep -q chromium; then
+  pnpm test:e2e
+else
+  echo "[pre-push] 未检测到 Playwright 浏览器，跳过 E2E。"
+  echo "[pre-push] 如需启用：pnpm exec playwright install chromium"
+fi

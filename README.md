@@ -285,6 +285,15 @@ pnpm test:e2e:ui       # UI 调试
 
 > 新增依赖后请在本地执行 `pnpm install` 更新 `pnpm-lock.yaml` 并一并提交，否则 CI 的 frozen lockfile 校验会失败。
 
+### 本地质量门禁（husky）
+
+| 钩子         | 执行内容                             | 目的                            |
+| ------------ | ------------------------------------ | ------------------------------- |
+| `pre-commit` | `typecheck` → `test` → `lint-staged` | 类型 / 单测 / lint 不通过不提交 |
+| `pre-push`   | `test:e2e`（未装浏览器时自动跳过）   | 与 CI 的 E2E Job 对齐           |
+
+E2E 通过 `vite --mode e2e` 启动开发服务器，固定加载 `.env.e2e`（强制开启 Mock、关闭 Apifox 联调用的宽松开关），因此用例不依赖外部后端，也不受 `.env.development` / `.env.local` 影响。
+
 ## 上线前检查清单
 
 - [ ] `VITE_ENABLE_MOCK=false`，确认生产包不包含 Mock 数据
