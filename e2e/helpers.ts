@@ -11,6 +11,12 @@ export async function login(page: Page, email = 'admin@example.com') {
 
 /** 从侧边栏用户菜单退出登录 */
 export async function logout(page: Page) {
+  // 移动端侧边栏默认是收起的抽屉，用户菜单不在可访问树中，需先展开
+  const viewport = page.viewportSize()
+  if (viewport && viewport.width < 768) {
+    await page.getByRole('button', { name: 'Toggle Sidebar' }).click()
+  }
+
   await page.getByRole('button', { name: /@example\.com/ }).click()
   await page.getByRole('menuitem', { name: '退出登录' }).click()
   const dialog = page.getByRole('alertdialog')
