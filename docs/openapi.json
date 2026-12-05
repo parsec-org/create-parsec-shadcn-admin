@@ -1,0 +1,748 @@
+{
+  "openapi": "3.0.3",
+  "info": {
+    "title": "Parsec Admin Mock API",
+    "version": "1.0.0",
+    "description": "本项目 `mocks/handlers.ts` 中定义的 Mock 接口整理而成的 OpenAPI 文档。\n\n## 请求链路\n1. 业务代码通过 `src/lib/axios.ts` 的 `http` 客户端发起请求，`baseURL` 取自 `VITE_API_BASE_URL`（默认 `/api`）。\n2. 开启 Mock 时（`VITE_ENABLE_MOCK=true`），`mocks/adapter.ts` 替换 axios adapter，以 **baseURL 之后的路径** 匹配 `mocks/handlers.ts` 的路由，因此本文档路径不含 `/api` 前缀。\n3. 未命中任何 Mock 路由的请求会透传给真实网络请求。\n4. 命中 Mock 路由的请求会先延迟 `VITE_MOCK_DELAY`（默认 300ms）再返回。\n\n## 响应约定（重要）\n- Mock 层 **始终返回 HTTP 200**，异常通过响应体中的业务码 `code` 表达；仅当 handler 显式设置 `status >= 400` 时 adapter 才会抛出 `AxiosError`（当前所有 Mock 路由均未使用）。\n- 统一响应体为 `{ code, message, data }`，前端判定 `code ∈ {0, 200}` 为成功，否则 `toast.error(message)` 并 reject。\n- 业务错误码：\n\n  | code | 含义 | 触发场景 |\n  |---|---|---|\n  | 0 | 成功 | 正常返回 |\n  | 40100 | 未登录 / 凭证无效 | 登录入参不合法、`/auth/profile` 缺少或非法 token |\n  | 40400 | 资源不存在 | 用户 id 不存在 |\n\n## 登录态\n- token 形如 `mock-token.<role>.<timestamp>`，前端以 `Authorization: Bearer <token>` 携带。\n- Mock 仅从 token 的第二段解析角色，**不校验签名与过期时间**。\n- 登录时角色由邮箱前缀决定：`guest*` → `guest`，`editor*` → `editor`，其余 → `admin`。\n- 权限码取自 `src/lib/permissions.ts` 的 `ROLE_PERMISSIONS`：`admin` → `[\"*\"]`；`editor` → `dashboard:view`、`analytics:view`、`user:view`、`settings:view`；`guest` → `dashboard:view`、`settings:view`。\n\n## Mock 已知行为\n- 用户数据集为内存中的 46 条种子数据（`U001` ~ `U046`），进程重启后重置。\n- `POST /users` 生成的新 id 为 `U` + `(当前条数 + 1)` 补零三位，删除后可能与之重复。\n- `GET /users` 的 `keyword` 对 `name` / `email` / `role` 做不区分大小写的模糊匹配。\n\n## 与云端 Apifox Mock 的差异\n云端地址 `https://m1.apifoxmock.com/m1/9118133-8938564-default` 由 Apifox 按 schema 随机生成数据：`code` 会在 0 / 200 / 40100 / 40400 之间随机、`message` 为随机文案、`permissions` 与 `User.role` 也可能为随机字符串。\n联调这类「只描述 schema」的 Mock 时，需开启 `VITE_API_TRUST_HTTP_STATUS` 与 `VITE_API_GRANT_ALL_PERMISSIONS`，否则业务码与权限校验会把请求判为失败。",
+    "license": {
+      "name": "MIT"
+    }
+  },
+  "servers": [
+    {
+      "url": "/",
+      "description": "Mock 路由匹配的路径基准（不含 VITE_API_BASE_URL 前缀）"
+    }
+  ],
+  "tags": [
+    {
+      "name": "auth",
+      "description": "认证与登录态"
+    },
+    {
+      "name": "users",
+      "description": "用户管理"
+    }
+  ],
+  "security": [
+    {
+      "bearerAuth": []
+    }
+  ],
+  "paths": {
+    "/auth/login": {
+      "post": {
+        "tags": ["auth"],
+        "summary": "登录",
+        "description": "根据邮箱前缀分配角色并签发 Mock token。\n校验规则：`email` 非空，且 `password` 长度 ≥ 6；否则返回业务码 `40100`。",
+        "security": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LoginParams"
+              },
+              "examples": {
+                "admin": {
+                  "value": {
+                    "email": "admin@example.com",
+                    "password": "123456"
+                  }
+                },
+                "editor": {
+                  "value": {
+                    "email": "editor@example.com",
+                    "password": "123456"
+                  }
+                },
+                "guest": {
+                  "summary": "访客角色，权限受限",
+                  "value": {
+                    "email": "guest@example.com",
+                    "password": "123456"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "HTTP 200，业务结果见 code",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/ApiResponse"
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "data": {
+                          "$ref": "#/components/schemas/LoginResult"
+                        }
+                      }
+                    }
+                  ]
+                },
+                "examples": {
+                  "success": {
+                    "value": {
+                      "code": 0,
+                      "message": "ok",
+                      "data": {
+                        "token": "mock-token.editor.1700000000000",
+                        "user": {
+                          "id": "U-editor",
+                          "name": "编辑",
+                          "email": "editor@example.com",
+                          "role": "editor",
+                          "permissions": [
+                            "dashboard:view",
+                            "analytics:view",
+                            "user:view",
+                            "settings:view"
+                          ]
+                        }
+                      }
+                    }
+                  },
+                  "invalidCredentials": {
+                    "value": {
+                      "code": 40100,
+                      "message": "邮箱或密码错误"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/auth/profile": {
+      "get": {
+        "tags": ["auth"],
+        "summary": "获取当前登录用户",
+        "description": "从 `Authorization` 头解析角色并返回用户信息，邮箱固定为 `<role>@example.com`。\n缺少 token 或 token 无法解析角色时返回业务码 `40100`。",
+        "responses": {
+          "200": {
+            "description": "HTTP 200，业务结果见 code",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/ApiResponse"
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "data": {
+                          "$ref": "#/components/schemas/AuthUser"
+                        }
+                      }
+                    }
+                  ]
+                },
+                "examples": {
+                  "success": {
+                    "value": {
+                      "code": 0,
+                      "message": "ok",
+                      "data": {
+                        "id": "U-admin",
+                        "name": "管理员",
+                        "email": "admin@example.com",
+                        "role": "admin",
+                        "permissions": ["*"]
+                      }
+                    }
+                  },
+                  "unauthorized": {
+                    "value": {
+                      "code": 40100,
+                      "message": "登录已过期，请重新登录"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/auth/logout": {
+      "post": {
+        "tags": ["auth"],
+        "summary": "退出登录",
+        "description": "无副作用，固定返回 `data: null`，前端负责清理本地 token。",
+        "responses": {
+          "200": {
+            "description": "HTTP 200",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/ApiResponse"
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "data": {
+                          "nullable": true,
+                          "example": null
+                        }
+                      }
+                    }
+                  ]
+                },
+                "examples": {
+                  "success": {
+                    "value": {
+                      "code": 0,
+                      "message": "ok",
+                      "data": null
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/users": {
+      "get": {
+        "tags": ["users"],
+        "summary": "分页查询用户",
+        "description": "支持按 `name` / `email` / `role` 做不区分大小写的关键词模糊匹配。",
+        "parameters": [
+          {
+            "name": "page",
+            "in": "query",
+            "description": "页码，从 1 开始",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "default": 1
+            }
+          },
+          {
+            "name": "pageSize",
+            "in": "query",
+            "description": "每页条数",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "default": 10
+            }
+          },
+          {
+            "name": "keyword",
+            "in": "query",
+            "description": "关键词，空字符串表示不过滤",
+            "schema": {
+              "type": "string",
+              "default": ""
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "HTTP 200",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/ApiResponse"
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "data": {
+                          "$ref": "#/components/schemas/UserPageResult"
+                        }
+                      }
+                    }
+                  ]
+                },
+                "examples": {
+                  "success": {
+                    "value": {
+                      "code": 0,
+                      "message": "ok",
+                      "data": {
+                        "total": 46,
+                        "list": [
+                          {
+                            "id": "U001",
+                            "name": "张伟",
+                            "email": "user1@example.com",
+                            "role": "admin",
+                            "status": "disabled",
+                            "createdAt": "2025-01-01 09:10:11"
+                          },
+                          {
+                            "id": "U002",
+                            "name": "李芳",
+                            "email": "user2@example.com",
+                            "role": "editor",
+                            "status": "active",
+                            "createdAt": "2025-02-02 18:22:03"
+                          }
+                        ]
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": ["users"],
+        "summary": "新建用户",
+        "description": "创建成功返回新用户（`id` 与 `createdAt` 由服务端生成，`createdAt` 取当天日期）。\n入参不做校验，`status` 非法值也会被原样保存。",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UserInput"
+              },
+              "example": {
+                "name": "新用户",
+                "email": "new-user@example.com",
+                "role": "editor",
+                "status": "active"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "HTTP 200",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/ApiResponse"
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "data": {
+                          "$ref": "#/components/schemas/User"
+                        }
+                      }
+                    }
+                  ]
+                },
+                "examples": {
+                  "success": {
+                    "value": {
+                      "code": 0,
+                      "message": "ok",
+                      "data": {
+                        "id": "U047",
+                        "name": "新用户",
+                        "email": "new-user@example.com",
+                        "role": "editor",
+                        "status": "active",
+                        "createdAt": "2026-12-04 10:05:30"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/users/{id}": {
+      "parameters": [
+        {
+          "name": "id",
+          "in": "path",
+          "required": true,
+          "description": "用户 id，形如 `U001`",
+          "schema": {
+            "type": "string",
+            "example": "U001"
+          }
+        }
+      ],
+      "get": {
+        "tags": ["users"],
+        "summary": "查询用户详情",
+        "responses": {
+          "200": {
+            "description": "HTTP 200，业务结果见 code",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/ApiResponse"
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "data": {
+                          "$ref": "#/components/schemas/User"
+                        }
+                      }
+                    }
+                  ]
+                },
+                "examples": {
+                  "success": {
+                    "value": {
+                      "code": 0,
+                      "message": "ok",
+                      "data": {
+                        "id": "U001",
+                        "name": "张伟",
+                        "email": "user1@example.com",
+                        "role": "admin",
+                        "status": "disabled",
+                        "createdAt": "2025-01-01 09:10:11"
+                      }
+                    }
+                  },
+                  "notFound": {
+                    "value": {
+                      "code": 40400,
+                      "message": "用户不存在"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "tags": ["users"],
+        "summary": "更新用户",
+        "description": "部分更新，未传字段保持原值。`id` 与 `createdAt` 不可修改。\n用户不存在时返回业务码 `40400`。",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UserUpdateInput"
+              },
+              "example": {
+                "name": "张伟（已改名）",
+                "status": "active"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "HTTP 200，业务结果见 code",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/ApiResponse"
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "data": {
+                          "$ref": "#/components/schemas/User"
+                        }
+                      }
+                    }
+                  ]
+                },
+                "examples": {
+                  "success": {
+                    "value": {
+                      "code": 0,
+                      "message": "ok",
+                      "data": {
+                        "id": "U001",
+                        "name": "张伟（已改名）",
+                        "email": "user1@example.com",
+                        "role": "admin",
+                        "status": "active",
+                        "createdAt": "2025-01-01 09:10:11"
+                      }
+                    }
+                  },
+                  "notFound": {
+                    "value": {
+                      "code": 40400,
+                      "message": "用户不存在"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": ["users"],
+        "summary": "删除用户",
+        "description": "成功后返回 `data: null`；用户不存在时返回业务码 `40400`。",
+        "responses": {
+          "200": {
+            "description": "HTTP 200，业务结果见 code",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/ApiResponse"
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "data": {
+                          "nullable": true,
+                          "example": null
+                        }
+                      }
+                    }
+                  ]
+                },
+                "examples": {
+                  "success": {
+                    "value": {
+                      "code": 0,
+                      "message": "ok",
+                      "data": null
+                    }
+                  },
+                  "notFound": {
+                    "value": {
+                      "code": 40400,
+                      "message": "用户不存在"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "securitySchemes": {
+      "bearerAuth": {
+        "type": "http",
+        "scheme": "bearer",
+        "description": "Mock token，格式 `mock-token.<role>.<timestamp>`，例如 `mock-token.admin.1700000000000`。\nMock 只解析角色段，不校验签名与有效期。"
+      }
+    },
+    "schemas": {
+      "ApiResponse": {
+        "type": "object",
+        "description": "统一响应信封",
+        "required": ["code", "message"],
+        "properties": {
+          "code": {
+            "type": "integer",
+            "description": "业务码，`0` / `200` 表示成功",
+            "enum": [0, 200, 40100, 40400],
+            "example": 0
+          },
+          "message": {
+            "type": "string",
+            "description": "提示信息，失败时前端直接 toast 该文案",
+            "example": "ok"
+          },
+          "data": {
+            "nullable": true,
+            "description": "业务数据，失败时通常省略"
+          }
+        }
+      },
+      "LoginParams": {
+        "type": "object",
+        "required": ["email", "password"],
+        "properties": {
+          "email": {
+            "type": "string",
+            "format": "email",
+            "description": "非空；前缀决定角色（guest / editor / 其余为 admin）",
+            "example": "admin@example.com"
+          },
+          "password": {
+            "type": "string",
+            "minLength": 6,
+            "description": "长度不足 6 位视为登录失败",
+            "example": "123456"
+          }
+        }
+      },
+      "LoginResult": {
+        "type": "object",
+        "required": ["token", "user"],
+        "properties": {
+          "token": {
+            "type": "string",
+            "example": "mock-token.admin.1700000000000"
+          },
+          "user": {
+            "$ref": "#/components/schemas/AuthUser"
+          }
+        }
+      },
+      "AuthUser": {
+        "type": "object",
+        "required": ["id", "name", "email", "role", "permissions"],
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "固定为 `U-<role>`",
+            "example": "U-admin"
+          },
+          "name": {
+            "type": "string",
+            "description": "角色显示名（管理员 / 编辑 / 访客）",
+            "example": "管理员"
+          },
+          "email": {
+            "type": "string",
+            "format": "email",
+            "example": "admin@example.com"
+          },
+          "role": {
+            "type": "string",
+            "description": "角色编码",
+            "enum": ["admin", "editor", "guest"],
+            "example": "admin"
+          },
+          "permissions": {
+            "type": "array",
+            "description": "权限码集合，`\"*\"` 表示全权限",
+            "items": {
+              "type": "string"
+            },
+            "example": ["*"]
+          },
+          "avatar": {
+            "type": "string",
+            "description": "头像地址（Mock 不返回）",
+            "nullable": true
+          }
+        }
+      },
+      "User": {
+        "type": "object",
+        "required": ["id", "name", "email", "role", "status", "createdAt"],
+        "properties": {
+          "id": {
+            "type": "string",
+            "example": "U001"
+          },
+          "name": {
+            "type": "string",
+            "example": "张伟"
+          },
+          "email": {
+            "type": "string",
+            "format": "email",
+            "example": "user1@example.com"
+          },
+          "role": {
+            "type": "string",
+            "description": "角色编码，Mock 数据集包含 admin / editor / guest / operator",
+            "example": "admin"
+          },
+          "status": {
+            "type": "string",
+            "enum": ["active", "disabled"],
+            "example": "active"
+          },
+          "createdAt": {
+            "type": "string",
+            "description": "创建时间，格式 `YYYY-MM-DD HH:mm:ss`（与云端 API 一致）",
+            "example": "2025-01-01 09:10:11"
+          }
+        }
+      },
+      "UserInput": {
+        "type": "object",
+        "required": ["name", "email", "role", "status"],
+        "properties": {
+          "name": {
+            "type": "string",
+            "example": "新用户"
+          },
+          "email": {
+            "type": "string",
+            "format": "email",
+            "example": "new-user@example.com"
+          },
+          "role": {
+            "type": "string",
+            "example": "editor"
+          },
+          "status": {
+            "type": "string",
+            "enum": ["active", "disabled"],
+            "example": "active"
+          }
+        }
+      },
+      "UserUpdateInput": {
+        "type": "object",
+        "description": "部分更新，所有字段可选",
+        "properties": {
+          "name": {
+            "type": "string",
+            "example": "张伟（已改名）"
+          },
+          "email": {
+            "type": "string",
+            "format": "email",
+            "example": "user1@example.com"
+          },
+          "role": {
+            "type": "string",
+            "example": "admin"
+          },
+          "status": {
+            "type": "string",
+            "enum": ["active", "disabled"],
+            "example": "active"
+          }
+        }
+      },
+      "UserPageResult": {
+        "type": "object",
+        "required": ["list", "total"],
+        "properties": {
+          "list": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/User"
+            }
+          },
+          "total": {
+            "type": "integer",
+            "description": "过滤后的总条数",
+            "example": 46
+          }
+        }
+      }
+    }
+  }
+}
