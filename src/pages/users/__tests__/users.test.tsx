@@ -37,11 +37,13 @@ const mockedGetUsers = vi.mocked(getUsers)
 
 const user: User = {
   id: 'U001',
+  username: 'zhangsan',
   name: '张三',
   email: 'zhangsan@example.com',
+  phone: '+13800138000',
   role: 'admin',
   status: 'active',
-  createdAt: '2025-01-01',
+  createdAt: '2025-01-01 09:10:11',
 }
 
 function renderPage() {
@@ -72,7 +74,7 @@ describe('UsersPage', () => {
 
     expect(await screen.findByText('张三')).toBeInTheDocument()
     expect(screen.getByText('zhangsan@example.com')).toBeInTheDocument()
-    expect(screen.getByText('共 1 条')).toBeInTheDocument()
+    expect(screen.getByText('第 1 页 / 共 1 页')).toBeInTheDocument()
   })
 
   it('查询时携带关键词并重置到第一页', async () => {
@@ -82,12 +84,11 @@ describe('UsersPage', () => {
     renderPage()
     await screen.findByText('张三')
 
-    await events.type(screen.getByPlaceholderText('搜索姓名 / 邮箱 / 角色...'), 'zhang')
-    await events.click(screen.getByRole('button', { name: '查询' }))
+    await events.type(screen.getByPlaceholderText('筛选用户...'), 'zhang')
 
     await waitFor(() => {
       expect(mockedGetUsers).toHaveBeenLastCalledWith(
-        { page: 1, pageSize: 10, keyword: 'zhang' },
+        { page: 1, pageSize: 10, keyword: 'zhang', status: '', role: '' },
         { signal: expect.any(AbortSignal) },
       )
     })

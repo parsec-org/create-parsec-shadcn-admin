@@ -11,7 +11,7 @@ test('未登录访问受保护页面跳转登录，登录后回跳来源页', as
   await page.getByRole('button', { name: '登录', exact: true }).click()
 
   await expect(page).toHaveURL(/\/users$/)
-  await expect(page.getByText('共 46 条')).toBeVisible()
+  await expect(page.getByText('第 1 页 / 共 5 页')).toBeVisible()
 })
 
 test('登录成功进入仪表盘并展示统计数据', async ({ page }) => {

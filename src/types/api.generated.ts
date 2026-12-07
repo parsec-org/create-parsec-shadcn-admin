@@ -359,7 +359,7 @@ export interface paths {
     }
     /**
      * 分页查询用户
-     * @description 支持按 `name` / `email` / `role` 做不区分大小写的关键词模糊匹配。
+     * @description 支持按 `username` / `name` / `email` / `role` 做不区分大小写的关键词模糊匹配，并可按状态与角色筛选。
      */
     get: {
       parameters: {
@@ -370,6 +370,10 @@ export interface paths {
           pageSize?: number
           /** @description 关键词，空字符串表示不过滤 */
           keyword?: string
+          /** @description 按状态精确筛选，空字符串表示不过滤 */
+          status?: 'active' | 'invited' | 'suspended' | 'inactive'
+          /** @description 按角色精确筛选，空字符串表示不过滤 */
+          role?: string
         }
         header?: never
         path?: never
@@ -645,23 +649,33 @@ export interface components {
     User: {
       /** @example U001 */
       id: string
-      /** @example 张伟 */
+      /**
+       * @description 登录用户名，用于列表展示与排序
+       * @example citalii.spinka45
+       */
+      username: string
+      /** @example Citalii Spinka */
       name: string
       /**
        * Format: email
-       * @example user1@example.com
+       * @example citalii_marks79@hotmail.com
        */
       email: string
       /**
-       * @description 角色编码，Mock 数据集包含 admin / editor / guest / operator
-       * @example admin
+       * @description 手机号，含国家码
+       * @example 17593407614
+       */
+      phone: string
+      /**
+       * @description 角色编码，Mock 数据集包含 manager / cashier / admin / superadmin
+       * @example manager
        */
       role: string
       /**
-       * @example active
+       * @example suspended
        * @enum {string}
        */
-      status: 'active' | 'disabled'
+      status: 'active' | 'invited' | 'suspended' | 'inactive'
       /**
        * @description 创建时间，格式 `YYYY-MM-DD HH:mm:ss`（与云端 API 一致）
        * @example 2025-01-01 09:10:11
@@ -669,37 +683,45 @@ export interface components {
       createdAt: string
     }
     UserInput: {
-      /** @example 新用户 */
+      /** @example john.doe */
+      username: string
+      /** @example John Doe */
       name: string
       /**
        * Format: email
-       * @example new-user@example.com
+       * @example john.doe@gmail.com
        */
       email: string
-      /** @example editor */
+      /** @example +123456789 */
+      phone: string
+      /** @example manager */
       role: string
       /**
        * @example active
        * @enum {string}
        */
-      status: 'active' | 'disabled'
+      status: 'active' | 'invited' | 'suspended' | 'inactive'
     }
     /** @description 部分更新，所有字段可选 */
     UserUpdateInput: {
-      /** @example 张伟（已改名） */
+      /** @example john.doe */
+      username?: string
+      /** @example John Doe */
       name?: string
       /**
        * Format: email
-       * @example user1@example.com
+       * @example john.doe@gmail.com
        */
       email?: string
-      /** @example admin */
+      /** @example +123456789 */
+      phone?: string
+      /** @example manager */
       role?: string
       /**
        * @example active
        * @enum {string}
        */
-      status?: 'active' | 'disabled'
+      status?: 'active' | 'invited' | 'suspended' | 'inactive'
     }
     UserPageResult: {
       list: components['schemas']['User'][]

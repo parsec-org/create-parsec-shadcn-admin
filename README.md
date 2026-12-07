@@ -200,9 +200,9 @@ addErrorReporter((error, context) => Sentry.captureException(error, { extra: con
 
 ### 5. Mock 机制
 
-- 通过 axios adapter 拦截 `matchMockRoute` 命中的请求，未命中的透传真实网络
-- `main.tsx` 启动阶段根据 `VITE_ENABLE_MOCK` 决定是否启用（开发默认开启）
-- Mock 数据位于 `src/mocks/`，`src/api/*` 保持纯净，接真实后端只需关闭开关
+- 本地开发默认启用 `mocks/` 下的 axios adapter，所有接口使用本地 Mock 数据，无需外部后端
+- `main.tsx` 启动阶段根据 `VITE_ENABLE_MOCK` 决定是否启用（未配置时开发环境默认开启）
+- Mock 数据位于 `mocks/`，`src/api/*` 保持纯净，接真实后端只需关闭开关并配置代理
 
 ### 6. 国际化与主题
 
@@ -211,6 +211,8 @@ addErrorReporter((error, context) => Sentry.captureException(error, { extra: con
 - 主题：`ThemeProvider`（`src/store/theme.tsx`）统一维护 light / dark / system，写入 Cookie
 
 ### 7. 本地联调真实后端
+
+> 默认无需此步骤：本地开发直接使用 `mocks/` 下的数据。仅在需要对接真实后端时执行。
 
 1. `.env.development` 设置 `VITE_ENABLE_MOCK=false`
 2. 设置 `VITE_PROXY_TARGET=http://localhost:8080`（`vite.config.ts` 会把 `/api` 转发到该地址）

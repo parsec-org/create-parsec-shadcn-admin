@@ -17,6 +17,7 @@ import {
 } from 'recharts'
 import { CreditCard, DollarSign, ShoppingCart, Users } from 'lucide-react'
 
+import { AppMain } from '@/components/layout/app-main'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 
 const tooltipStyle: CSSProperties = {
@@ -111,125 +112,134 @@ export default function DashboardPage() {
   )
 
   return (
-    <div className="flex flex-col gap-4">
-      {/* 统计卡片 */}
-      <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
-        {stats.map((item) => (
-          <Card key={item.titleKey} className="gap-4">
-            <CardHeader className="flex-row items-center justify-between space-y-0 pb-0">
-              <CardTitle className="text-sm font-medium">
-                {intl.formatMessage({ id: item.titleKey })}
-              </CardTitle>
-              <item.icon className="text-muted-foreground size-4" />
-            </CardHeader>
-            <CardContent>
-              <div className="text-2xl font-bold">{item.value}</div>
-              <p className={`text-xs ${item.up ? 'text-emerald-500' : 'text-red-500'}`}>
-                {item.change} {intl.formatMessage({ id: 'dashboard.vsLastMonth' })}
-              </p>
-            </CardContent>
-          </Card>
-        ))}
-      </div>
+    <AppMain className="flex flex-1 flex-col gap-4 sm:gap-6">
+      <div className="flex flex-col gap-4">
+        {/* 统计卡片 */}
+        <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
+          {stats.map((item) => (
+            <Card key={item.titleKey} className="gap-4">
+              <CardHeader className="flex-row items-center justify-between space-y-0 pb-0">
+                <CardTitle className="text-sm font-medium">
+                  {intl.formatMessage({ id: item.titleKey })}
+                </CardTitle>
+                <item.icon className="text-muted-foreground size-4" />
+              </CardHeader>
+              <CardContent>
+                <div className="text-2xl font-bold">{item.value}</div>
+                <p className={`text-xs ${item.up ? 'text-emerald-500' : 'text-red-500'}`}>
+                  {item.change} {intl.formatMessage({ id: 'dashboard.vsLastMonth' })}
+                </p>
+              </CardContent>
+            </Card>
+          ))}
+        </div>
 
-      {/* 收入趋势 */}
-      <Card>
-        <CardHeader>
-          <CardTitle>{intl.formatMessage({ id: 'dashboard.revenueTrend' })}</CardTitle>
-          <CardDescription>
-            {intl.formatMessage({ id: 'dashboard.revenueTrendDesc' })}
-          </CardDescription>
-        </CardHeader>
-        <CardContent>
-          <div className="h-72">
-            <ResponsiveContainer width="100%" height="100%">
-              <AreaChart data={revenueChartData} margin={{ top: 8, right: 16, left: 0, bottom: 0 }}>
-                <defs>
-                  <linearGradient id="colorRevenue" x1="0" y1="0" x2="0" y2="1">
-                    <stop offset="5%" stopColor="var(--chart-1)" stopOpacity={0.3} />
-                    <stop offset="95%" stopColor="var(--chart-1)" stopOpacity={0} />
-                  </linearGradient>
-                </defs>
-                <CartesianGrid strokeDasharray="3 3" stroke="var(--border)" />
-                <XAxis dataKey="month" tick={{ fontSize: 12 }} stroke="var(--muted-foreground)" />
-                <YAxis tick={{ fontSize: 12 }} stroke="var(--muted-foreground)" />
-                <Tooltip contentStyle={tooltipStyle} />
-                <Area
-                  type="monotone"
-                  dataKey="revenue"
-                  name={intl.formatMessage({ id: 'dashboard.revenue' })}
-                  stroke="var(--chart-1)"
-                  fill="url(#colorRevenue)"
-                  strokeWidth={2}
-                />
-              </AreaChart>
-            </ResponsiveContainer>
-          </div>
-        </CardContent>
-      </Card>
-
-      <div className="grid gap-4 lg:grid-cols-2">
-        {/* 分类销售 */}
+        {/* 收入趋势 */}
         <Card>
           <CardHeader>
-            <CardTitle>{intl.formatMessage({ id: 'dashboard.categorySales' })}</CardTitle>
+            <CardTitle>{intl.formatMessage({ id: 'dashboard.revenueTrend' })}</CardTitle>
             <CardDescription>
-              {intl.formatMessage({ id: 'dashboard.categorySalesDesc' })}
+              {intl.formatMessage({ id: 'dashboard.revenueTrendDesc' })}
             </CardDescription>
           </CardHeader>
           <CardContent>
             <div className="h-72">
               <ResponsiveContainer width="100%" height="100%">
-                <BarChart
-                  data={categoryChartData}
+                <AreaChart
+                  data={revenueChartData}
                   margin={{ top: 8, right: 16, left: 0, bottom: 0 }}
                 >
+                  <defs>
+                    <linearGradient id="colorRevenue" x1="0" y1="0" x2="0" y2="1">
+                      <stop offset="5%" stopColor="var(--chart-1)" stopOpacity={0.3} />
+                      <stop offset="95%" stopColor="var(--chart-1)" stopOpacity={0} />
+                    </linearGradient>
+                  </defs>
                   <CartesianGrid strokeDasharray="3 3" stroke="var(--border)" />
-                  <XAxis dataKey="name" tick={{ fontSize: 12 }} stroke="var(--muted-foreground)" />
+                  <XAxis dataKey="month" tick={{ fontSize: 12 }} stroke="var(--muted-foreground)" />
                   <YAxis tick={{ fontSize: 12 }} stroke="var(--muted-foreground)" />
-                  <Tooltip contentStyle={tooltipStyle} cursor={{ fill: 'var(--muted)' }} />
-                  <Bar
-                    dataKey="sales"
-                    name={intl.formatMessage({ id: 'dashboard.sales' })}
-                    fill="var(--chart-2)"
-                    radius={[4, 4, 0, 0]}
+                  <Tooltip contentStyle={tooltipStyle} />
+                  <Area
+                    type="monotone"
+                    dataKey="revenue"
+                    name={intl.formatMessage({ id: 'dashboard.revenue' })}
+                    stroke="var(--chart-1)"
+                    fill="url(#colorRevenue)"
+                    strokeWidth={2}
                   />
-                </BarChart>
+                </AreaChart>
               </ResponsiveContainer>
             </div>
           </CardContent>
         </Card>
 
-        {/* 渠道分布 */}
-        <Card>
-          <CardHeader>
-            <CardTitle>{intl.formatMessage({ id: 'dashboard.channelDistribution' })}</CardTitle>
-            <CardDescription>
-              {intl.formatMessage({ id: 'dashboard.channelDistributionDesc' })}
-            </CardDescription>
-          </CardHeader>
-          <CardContent>
-            <div className="h-72">
-              <ResponsiveContainer width="100%" height="100%">
-                <PieChart>
-                  <Pie
-                    data={channelChartData}
-                    dataKey="value"
-                    nameKey="name"
-                    cx="50%"
-                    cy="50%"
-                    innerRadius={60}
-                    outerRadius={90}
-                    paddingAngle={2}
-                  />
-                  <Tooltip contentStyle={tooltipStyle} />
-                  <Legend />
-                </PieChart>
-              </ResponsiveContainer>
-            </div>
-          </CardContent>
-        </Card>
+        <div className="grid gap-4 lg:grid-cols-2">
+          {/* 分类销售 */}
+          <Card>
+            <CardHeader>
+              <CardTitle>{intl.formatMessage({ id: 'dashboard.categorySales' })}</CardTitle>
+              <CardDescription>
+                {intl.formatMessage({ id: 'dashboard.categorySalesDesc' })}
+              </CardDescription>
+            </CardHeader>
+            <CardContent>
+              <div className="h-72">
+                <ResponsiveContainer width="100%" height="100%">
+                  <BarChart
+                    data={categoryChartData}
+                    margin={{ top: 8, right: 16, left: 0, bottom: 0 }}
+                  >
+                    <CartesianGrid strokeDasharray="3 3" stroke="var(--border)" />
+                    <XAxis
+                      dataKey="name"
+                      tick={{ fontSize: 12 }}
+                      stroke="var(--muted-foreground)"
+                    />
+                    <YAxis tick={{ fontSize: 12 }} stroke="var(--muted-foreground)" />
+                    <Tooltip contentStyle={tooltipStyle} cursor={{ fill: 'var(--muted)' }} />
+                    <Bar
+                      dataKey="sales"
+                      name={intl.formatMessage({ id: 'dashboard.sales' })}
+                      fill="var(--chart-2)"
+                      radius={[4, 4, 0, 0]}
+                    />
+                  </BarChart>
+                </ResponsiveContainer>
+              </div>
+            </CardContent>
+          </Card>
+
+          {/* 渠道分布 */}
+          <Card>
+            <CardHeader>
+              <CardTitle>{intl.formatMessage({ id: 'dashboard.channelDistribution' })}</CardTitle>
+              <CardDescription>
+                {intl.formatMessage({ id: 'dashboard.channelDistributionDesc' })}
+              </CardDescription>
+            </CardHeader>
+            <CardContent>
+              <div className="h-72">
+                <ResponsiveContainer width="100%" height="100%">
+                  <PieChart>
+                    <Pie
+                      data={channelChartData}
+                      dataKey="value"
+                      nameKey="name"
+                      cx="50%"
+                      cy="50%"
+                      innerRadius={60}
+                      outerRadius={90}
+                      paddingAngle={2}
+                    />
+                    <Tooltip contentStyle={tooltipStyle} />
+                    <Legend />
+                  </PieChart>
+                </ResponsiveContainer>
+              </div>
+            </CardContent>
+          </Card>
+        </div>
       </div>
-    </div>
+    </AppMain>
   )
 }

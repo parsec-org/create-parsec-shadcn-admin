@@ -190,6 +190,8 @@ const routes: MockRoute[] = [
         page: Number(params.page ?? 1),
         pageSize: Number(params.pageSize ?? 10),
         keyword: String(params.keyword ?? ''),
+        status: String(params.status ?? ''),
+        role: String(params.role ?? ''),
       }),
     }),
   },

@@ -3,6 +3,10 @@ export interface PageParams {
   page?: number
   pageSize?: number
   keyword?: string
+  /** 按状态精确筛选，空字符串表示不过滤 */
+  status?: string
+  /** 按角色精确筛选，空字符串表示不过滤 */
+  role?: string
 }
 
 /** 分页响应结构 */

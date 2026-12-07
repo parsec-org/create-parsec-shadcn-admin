@@ -16,13 +16,13 @@ test('编辑可见用户列表，但没有新建权限', async ({ page }) => {
   await login(page, 'editor@example.com')
 
   await page.goto('/users')
-  await expect(page.getByText('共 46 条')).toBeVisible()
-  await expect(page.getByRole('button', { name: '新建用户' })).toHaveCount(0)
+  await expect(page.getByText('第 1 页 / 共 5 页')).toBeVisible()
+  await expect(page.getByRole('button', { name: '添加用户' })).toHaveCount(0)
 })
 
 test('管理员拥有新建用户按钮', async ({ page }) => {
   await login(page)
 
   await page.goto('/users')
-  await expect(page.getByRole('button', { name: '新建用户' })).toBeVisible()
+  await expect(page.getByRole('button', { name: '添加用户' })).toBeVisible()
 })

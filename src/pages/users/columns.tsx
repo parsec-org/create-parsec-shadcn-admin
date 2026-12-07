@@ -1,87 +1,171 @@
 import { useMemo } from 'react'
 import type { ColumnDef } from '@tanstack/table-core'
-import { MoreHorizontal } from 'lucide-react'
+import {
+  MoreHorizontal,
+  Shield,
+  ShieldCheck,
+  Trash2,
+  UserPen,
+  Eye,
+  UserRound,
+  Wallet,
+} from 'lucide-react'
 import { useIntl } from 'react-intl'
-import { toast } from 'sonner'
-import { useNavigate } from 'react-router-dom'
+import { Link } from 'react-router-dom'
 
 import type { User } from '@/api/user'
 import { Can } from '@/components/auth/can'
-import { tableFeatures } from '@/components/business/table-features'
-import { Avatar, AvatarFallback } from '@/components/ui/avatar'
+import { DataTableColumnHeader, tableFeatures } from '@/components/data-table'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
+import { Checkbox } from '@/components/ui/checkbox'
 import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
-  DropdownMenuLabel,
   DropdownMenuSeparator,
+  DropdownMenuShortcut,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu'
 import { PERMISSIONS } from '@/lib/permissions'
 
-/** 用户列表列定义：与页面状态解耦，便于单独测试与复用 */
-export function useUserColumns(onDelete: (user: User) => void) {
+export interface UserColumnsOptions {
+  onDelete: (user: User) => void
+  onEdit: (user: User) => void
+  onDetail: (user: User) => void
+}
+
+const STATUS_STYLES: Record<User['status'], string> = {
+  active:
+    'border-emerald-200 bg-emerald-50 text-emerald-700 dark:border-emerald-900 dark:bg-emerald-950 dark:text-emerald-300',
+  invited:
+    'border-sky-200 bg-sky-50 text-sky-700 dark:border-sky-900 dark:bg-sky-950 dark:text-sky-300',
+  suspended:
+    'border-rose-200 bg-rose-50 text-rose-700 dark:border-rose-900 dark:bg-rose-950 dark:text-rose-300',
+  inactive: 'border-border bg-muted text-muted-foreground',
+}
+
+const ROLE_ICONS: Record<string, typeof UserRound> = {
+  manager: UserRound,
+  cashier: Wallet,
+  admin: Shield,
+  superadmin: ShieldCheck,
+}
+
+/** 用户列表列定义：排序 / 显隐 / 选择均由表格实例统一管理 */
+export function useUserColumns({ onDelete, onEdit, onDetail }: UserColumnsOptions) {
   const intl = useIntl()
-  const navigate = useNavigate()
 
   return useMemo<ColumnDef<typeof tableFeatures, User>[]>(
     () => [
       {
-        id: 'user',
-        header: intl.formatMessage({ id: 'users.col.user' }),
-        size: 320,
-        cell: ({ row }) => {
-          const user = row.original
-          return (
-            <div className="flex items-center gap-3">
-              <Avatar className="size-8">
-                <AvatarFallback>{user.name.slice(0, 1)}</AvatarFallback>
-              </Avatar>
-              <div className="flex flex-col">
-                <span className="font-medium">{user.name}</span>
-                <span className="text-muted-foreground text-xs">{user.email}</span>
-              </div>
-            </div>
-          )
-        },
+        id: 'select',
+        size: 44,
+        enableSorting: false,
+        enableHiding: false,
+        header: ({ table }) => (
+          <Checkbox
+            checked={
+              table.getIsAllRowsSelected()
+                ? true
+                : table.getIsSomeRowsSelected()
+                  ? 'indeterminate'
+                  : false
+            }
+            onCheckedChange={(value) => table.toggleAllRowsSelected(Boolean(value))}
+            aria-label={intl.formatMessage({ id: 'users.selectAll' })}
+          />
+        ),
+        cell: ({ row }) => (
+          <Checkbox
+            checked={row.getIsSelected()}
+            onCheckedChange={(value) => row.toggleSelected(Boolean(value))}
+            aria-label={intl.formatMessage({ id: 'users.selectRow' }, { name: row.original.name })}
+          />
+        ),
       },
       {
-        accessorKey: 'role',
-        header: intl.formatMessage({ id: 'users.col.role' }),
-        size: 120,
-        // 后端可能返回内置角色以外的编码，缺翻译时回退为原始值
-        cell: ({ row }) =>
-          intl.formatMessage({
-            id: `role.${row.original.role}`,
-            defaultMessage: row.original.role,
-          }),
+        id: 'username',
+        accessorKey: 'username',
+        size: 180,
+        header: ({ column }) => (
+          <DataTableColumnHeader
+            column={column}
+            title={intl.formatMessage({ id: 'users.col.username' })}
+          />
+        ),
+        cell: ({ row }) => (
+          <Link
+            to={`/users/${row.original.id}`}
+            className="text-sm font-medium hover:underline"
+            title={intl.formatMessage({ id: 'users.viewDetail' })}
+          >
+            {row.original.username}
+          </Link>
+        ),
+      },
+      {
+        accessorKey: 'name',
+        size: 160,
+        header: intl.formatMessage({ id: 'users.col.name' }),
+        cell: ({ row }) => <span className="text-sm">{row.original.name}</span>,
+      },
+      {
+        id: 'email',
+        accessorKey: 'email',
+        size: 240,
+        header: ({ column }) => (
+          <DataTableColumnHeader
+            column={column}
+            title={intl.formatMessage({ id: 'users.col.email' })}
+          />
+        ),
+        cell: ({ row }) => (
+          <span className="text-muted-foreground text-sm">{row.original.email}</span>
+        ),
+      },
+      {
+        id: 'phone',
+        accessorKey: 'phone',
+        size: 150,
+        header: intl.formatMessage({ id: 'users.col.phone' }),
+        cell: ({ row }) => (
+          <span className="text-muted-foreground text-sm">{row.original.phone}</span>
+        ),
       },
       {
         accessorKey: 'status',
+        size: 110,
         header: intl.formatMessage({ id: 'users.col.status' }),
-        size: 100,
         cell: ({ row }) => {
-          const user = row.original
+          const status = row.original.status
           return (
-            <Badge variant={user.status === 'active' ? 'default' : 'secondary'}>
-              {intl.formatMessage({
-                id: user.status === 'active' ? 'users.status.active' : 'users.status.disabled',
-              })}
+            <Badge variant="outline" className={STATUS_STYLES[status]}>
+              {intl.formatMessage({ id: `users.status.${status}` })}
             </Badge>
           )
         },
       },
       {
-        accessorKey: 'createdAt',
-        header: intl.formatMessage({ id: 'users.col.createdAt' }),
-        size: 140,
-        cell: ({ row }) => <span className="text-muted-foreground">{row.original.createdAt}</span>,
+        accessorKey: 'role',
+        size: 120,
+        header: intl.formatMessage({ id: 'users.col.role' }),
+        cell: ({ row }) => {
+          const role = row.original.role
+          const Icon = ROLE_ICONS[role] ?? UserRound
+          return (
+            <span className="text-muted-foreground flex items-center gap-1.5 text-xs">
+              <Icon className="size-3.5" />
+              {intl.formatMessage({ id: `role.${role}`, defaultMessage: role })}
+            </span>
+          )
+        },
       },
       {
         id: 'actions',
-        size: 60,
+        size: 64,
+        enableSorting: false,
+        enableHiding: false,
         header: () => (
           <span className="sr-only">{intl.formatMessage({ id: 'common.actions' })}</span>
         ),
@@ -97,33 +181,29 @@ export function useUserColumns(onDelete: (user: User) => void) {
                   </Button>
                 </DropdownMenuTrigger>
                 <DropdownMenuContent align="end">
-                  <DropdownMenuLabel>
-                    {intl.formatMessage({ id: 'common.actions' })}
-                  </DropdownMenuLabel>
-                  <DropdownMenuSeparator />
-                  <DropdownMenuItem onClick={() => navigate(`/users/${user.id}`)}>
-                    {intl.formatMessage({ id: 'users.viewDetail' })}
-                  </DropdownMenuItem>
-                  <Can permission={PERMISSIONS.userUpdate}>
-                    <DropdownMenuItem
-                      onClick={() =>
-                        toast.info(
-                          intl.formatMessage({ id: 'users.editDemo' }, { name: user.name }),
-                        )
-                      }
-                    >
-                      {intl.formatMessage({ id: 'users.edit' })}
+                  <Can permission={PERMISSIONS.userView}>
+                    <DropdownMenuItem onClick={() => onDetail(user)}>
+                      {intl.formatMessage({ id: 'users.viewDetail' })}
+                      <DropdownMenuShortcut>
+                        <Eye />
+                      </DropdownMenuShortcut>
                     </DropdownMenuItem>
-                    <DropdownMenuItem
-                      onClick={() => toast.info(intl.formatMessage({ id: 'users.resetDemo' }))}
-                    >
-                      {intl.formatMessage({ id: 'users.resetPassword' })}
+                  </Can>
+                  <Can permission={PERMISSIONS.userUpdate}>
+                    <DropdownMenuItem onClick={() => onEdit(user)}>
+                      {intl.formatMessage({ id: 'users.edit' })}
+                      <DropdownMenuShortcut>
+                        <UserPen />
+                      </DropdownMenuShortcut>
                     </DropdownMenuItem>
                   </Can>
                   <Can permission={PERMISSIONS.userDelete}>
                     <DropdownMenuSeparator />
                     <DropdownMenuItem variant="destructive" onClick={() => onDelete(user)}>
                       {intl.formatMessage({ id: 'users.delete' })}
+                      <DropdownMenuShortcut>
+                        <Trash2 />
+                      </DropdownMenuShortcut>
                     </DropdownMenuItem>
                   </Can>
                 </DropdownMenuContent>
@@ -133,6 +213,6 @@ export function useUserColumns(onDelete: (user: User) => void) {
         },
       },
     ],
-    [intl, navigate, onDelete],
+    [intl, onDelete, onDetail, onEdit],
   )
 }

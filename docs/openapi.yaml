@@ -332,7 +332,7 @@ paths:
     get:
       tags: [users]
       summary: 分页查询用户
-      description: 支持按 `name` / `email` / `role` 做不区分大小写的关键词模糊匹配。
+      description: 支持按 `username` / `name` / `email` / `role` 做不区分大小写的关键词模糊匹配，并可按状态与角色筛选。
       parameters:
         - name: page
           in: query
@@ -354,6 +354,17 @@ paths:
           schema:
             type: string
             default: ''
+        - name: status
+          in: query
+          description: 按状态精确筛选，空字符串表示不过滤
+          schema:
+            type: string
+            enum: [active, invited, suspended, inactive]
+        - name: role
+          in: query
+          description: 按角色精确筛选，空字符串表示不过滤
+          schema:
+            type: string
       responses:
         '200':
           description: HTTP 200
@@ -650,26 +661,34 @@ components:
 
     User:
       type: object
-      required: [id, name, email, role, status, createdAt]
+      required: [id, username, name, email, phone, role, status, createdAt]
       properties:
         id:
           type: string
           example: U001
+        username:
+          type: string
+          description: 登录用户名，用于列表展示与排序
+          example: citalii.spinka45
         name:
           type: string
-          example: 张伟
+          example: Citalii Spinka
         email:
           type: string
           format: email
-          example: user1@example.com
+          example: citalii_marks79@hotmail.com
+        phone:
+          type: string
+          description: 手机号，含国家码
+          example: +17593407614
         role:
           type: string
-          description: 角色编码，Mock 数据集包含 admin / editor / guest / operator
-          example: admin
+          description: 角色编码，Mock 数据集包含 manager / cashier / admin / superadmin
+          example: manager
         status:
           type: string
-          enum: [active, disabled]
-          example: active
+          enum: [active, invited, suspended, inactive]
+          example: suspended
         createdAt:
           type: string
           description: 创建时间，格式 `YYYY-MM-DD HH:mm:ss`（与云端 API 一致）
@@ -677,40 +696,52 @@ components:
 
     UserInput:
       type: object
-      required: [name, email, role, status]
+      required: [username, name, email, phone, role, status]
       properties:
+        username:
+          type: string
+          example: john.doe
         name:
           type: string
-          example: 新用户
+          example: John Doe
         email:
           type: string
           format: email
-          example: new-user@example.com
+          example: john.doe@gmail.com
+        phone:
+          type: string
+          example: '+123456789'
         role:
           type: string
-          example: editor
+          example: manager
         status:
           type: string
-          enum: [active, disabled]
+          enum: [active, invited, suspended, inactive]
           example: active
 
     UserUpdateInput:
       type: object
       description: 部分更新，所有字段可选
       properties:
+        username:
+          type: string
+          example: john.doe
         name:
           type: string
-          example: 张伟（已改名）
+          example: John Doe
         email:
           type: string
           format: email
-          example: user1@example.com
+          example: john.doe@gmail.com
+        phone:
+          type: string
+          example: '+123456789'
         role:
           type: string
-          example: admin
+          example: manager
         status:
           type: string
-          enum: [active, disabled]
+          enum: [active, invited, suspended, inactive]
           example: active
 
     UserPageResult:

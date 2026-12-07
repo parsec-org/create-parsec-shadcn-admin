@@ -9,6 +9,8 @@ export interface UsersQuery {
   page: number
   pageSize: number
   keyword: string
+  status?: string
+  role?: string
 }
 
 /** 用户列表数据层：查询、删除与缓存失效统一封装，页面只消费状态 */

@@ -135,7 +135,7 @@ export function AppSidebar({ ...props }: ComponentProps<typeof Sidebar>) {
 
   const displayName = user?.name ?? 'Admin'
   const displayEmail = user?.email ?? ''
-  const avatarText = user?.name?.slice(0, 2) ?? 'AD'
+  const avatarText = user?.name?.slice(0, 1) ?? 'AD'
   const roleLabel = user
     ? intl.formatMessage({ id: `role.${user.role}`, defaultMessage: user.role })
     : ''
