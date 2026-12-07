@@ -14,6 +14,7 @@ import {
 } from 'recharts'
 
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
+import { AppMain } from '@/components/layout/app-main'
 
 const tooltipStyle: CSSProperties = {
   backgroundColor: 'var(--popover)',
@@ -62,79 +63,84 @@ export default function AnalyticsPage() {
   )
 
   return (
-    <div className="flex flex-col gap-4">
-      <Card>
-        <CardHeader>
-          <CardTitle>{intl.formatMessage({ id: 'analytics.trafficTrend' })}</CardTitle>
-          <CardDescription>
-            {intl.formatMessage({ id: 'analytics.trafficTrendDesc' })}
-          </CardDescription>
-        </CardHeader>
-        <CardContent>
-          <div className="h-72">
-            <ResponsiveContainer width="100%" height="100%">
-              <LineChart data={trafficChartData} margin={{ top: 8, right: 16, left: 0, bottom: 0 }}>
-                <CartesianGrid strokeDasharray="3 3" stroke="var(--border)" />
-                <XAxis dataKey="month" tick={{ fontSize: 12 }} stroke="var(--muted-foreground)" />
-                <YAxis tick={{ fontSize: 12 }} stroke="var(--muted-foreground)" />
-                <Tooltip contentStyle={tooltipStyle} />
-                <Line
-                  type="monotone"
-                  dataKey="pv"
-                  name={intl.formatMessage({ id: 'analytics.pv' })}
-                  stroke="var(--chart-1)"
-                  strokeWidth={2}
-                  dot={false}
-                />
-                <Line
-                  type="monotone"
-                  dataKey="uv"
-                  name={intl.formatMessage({ id: 'analytics.uv' })}
-                  stroke="var(--chart-2)"
-                  strokeWidth={2}
-                  dot={false}
-                />
-              </LineChart>
-            </ResponsiveContainer>
-          </div>
-        </CardContent>
-      </Card>
+    <AppMain className="flex flex-1 flex-col gap-4 sm:gap-6">
+      <div className="flex flex-col gap-4">
+        <Card>
+          <CardHeader>
+            <CardTitle>{intl.formatMessage({ id: 'analytics.trafficTrend' })}</CardTitle>
+            <CardDescription>
+              {intl.formatMessage({ id: 'analytics.trafficTrendDesc' })}
+            </CardDescription>
+          </CardHeader>
+          <CardContent>
+            <div className="h-72">
+              <ResponsiveContainer width="100%" height="100%">
+                <LineChart
+                  data={trafficChartData}
+                  margin={{ top: 8, right: 16, left: 0, bottom: 0 }}
+                >
+                  <CartesianGrid strokeDasharray="3 3" stroke="var(--border)" />
+                  <XAxis dataKey="month" tick={{ fontSize: 12 }} stroke="var(--muted-foreground)" />
+                  <YAxis tick={{ fontSize: 12 }} stroke="var(--muted-foreground)" />
+                  <Tooltip contentStyle={tooltipStyle} />
+                  <Line
+                    type="monotone"
+                    dataKey="pv"
+                    name={intl.formatMessage({ id: 'analytics.pv' })}
+                    stroke="var(--chart-1)"
+                    strokeWidth={2}
+                    dot={false}
+                  />
+                  <Line
+                    type="monotone"
+                    dataKey="uv"
+                    name={intl.formatMessage({ id: 'analytics.uv' })}
+                    stroke="var(--chart-2)"
+                    strokeWidth={2}
+                    dot={false}
+                  />
+                </LineChart>
+              </ResponsiveContainer>
+            </div>
+          </CardContent>
+        </Card>
 
-      <Card>
-        <CardHeader>
-          <CardTitle>{intl.formatMessage({ id: 'analytics.funnel' })}</CardTitle>
-          <CardDescription>{intl.formatMessage({ id: 'analytics.funnelDesc' })}</CardDescription>
-        </CardHeader>
-        <CardContent>
-          <div className="h-72">
-            <ResponsiveContainer width="100%" height="100%">
-              <BarChart
-                data={funnelChartData}
-                layout="vertical"
-                margin={{ top: 8, right: 16, left: 0, bottom: 0 }}
-              >
-                <CartesianGrid strokeDasharray="3 3" stroke="var(--border)" />
-                <XAxis type="number" tick={{ fontSize: 12 }} stroke="var(--muted-foreground)" />
-                <YAxis
-                  type="category"
-                  dataKey="step"
-                  tick={{ fontSize: 12 }}
-                  stroke="var(--muted-foreground)"
-                  width={72}
-                />
-                <Tooltip contentStyle={tooltipStyle} cursor={{ fill: 'var(--muted)' }} />
-                <Bar
-                  dataKey="value"
-                  name={intl.formatMessage({ id: 'analytics.people' })}
-                  fill="var(--chart-3)"
-                  radius={[0, 4, 4, 0]}
-                  barSize={24}
-                />
-              </BarChart>
-            </ResponsiveContainer>
-          </div>
-        </CardContent>
-      </Card>
-    </div>
+        <Card>
+          <CardHeader>
+            <CardTitle>{intl.formatMessage({ id: 'analytics.funnel' })}</CardTitle>
+            <CardDescription>{intl.formatMessage({ id: 'analytics.funnelDesc' })}</CardDescription>
+          </CardHeader>
+          <CardContent>
+            <div className="h-72">
+              <ResponsiveContainer width="100%" height="100%">
+                <BarChart
+                  data={funnelChartData}
+                  layout="vertical"
+                  margin={{ top: 8, right: 16, left: 0, bottom: 0 }}
+                >
+                  <CartesianGrid strokeDasharray="3 3" stroke="var(--border)" />
+                  <XAxis type="number" tick={{ fontSize: 12 }} stroke="var(--muted-foreground)" />
+                  <YAxis
+                    type="category"
+                    dataKey="step"
+                    tick={{ fontSize: 12 }}
+                    stroke="var(--muted-foreground)"
+                    width={72}
+                  />
+                  <Tooltip contentStyle={tooltipStyle} cursor={{ fill: 'var(--muted)' }} />
+                  <Bar
+                    dataKey="value"
+                    name={intl.formatMessage({ id: 'analytics.people' })}
+                    fill="var(--chart-3)"
+                    radius={[0, 4, 4, 0]}
+                    barSize={24}
+                  />
+                </BarChart>
+              </ResponsiveContainer>
+            </div>
+          </CardContent>
+        </Card>
+      </div>
+    </AppMain>
   )
 }
