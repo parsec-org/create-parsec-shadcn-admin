@@ -319,7 +319,7 @@ const zhCN = {
   'dataTable.filter': '筛选...',
   'dataTable.reset': '重置',
   'dataTable.noResults': '无匹配结果',
-  'dataTable.selected': '已选 {count} 项',
+  'dataTable.selected': '已选择',
   'dataTable.clearFilters': '清除筛选',
   'dataTable.view': '视图',
   'dataTable.toggleColumns': '切换列',

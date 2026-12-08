@@ -5,6 +5,7 @@ import { PERMISSIONS } from '@/lib/permissions'
 import { UsersTable } from '@/pages/users/components'
 import { useIntl } from 'react-intl'
 import { toast } from 'sonner'
+import { MailSend, UserRoundPlus } from 'lucide-react'
 
 export default function UsersPage() {
   const intl = useIntl()
@@ -25,12 +26,14 @@ export default function UsersPage() {
               size="sm"
               onClick={() => toast.info(intl.formatMessage({ id: 'users.inviteDemo' }))}
             >
+              <MailSend />
               {intl.formatMessage({ id: 'users.invite' })}
             </Button>
             <Button
               size="sm"
               onClick={() => toast.info(intl.formatMessage({ id: 'users.createDemo' }))}
             >
+              <UserRoundPlus />
               {intl.formatMessage({ id: 'users.create' })}
             </Button>
           </div>

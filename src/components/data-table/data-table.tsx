@@ -11,8 +11,10 @@ import {
   TableHeader,
   TableRow,
 } from '@/components/ui/table'
+import { getPinnedColumnProps } from './pinned-columns'
 import { tableFeatures } from './table-features'
 import type { DataTableTable } from './types'
+import { useScrollEdges } from './use-scroll-edges'
 
 export interface DataTableProps<TData extends RowData> {
   columns: ColumnDef<typeof tableFeatures, TData>[]
@@ -42,18 +44,54 @@ export function DataTable<TData extends RowData>({
   // 服务端已处理筛选与分页，这里只应用表格的本地排序结果
   const rows = table.getSortedRowModel().rows
 
+  // 列冻结要求列宽像素精确：`table-fixed` 下若总宽小于容器，浏览器会按比例拉伸列宽，
+  // 使 sticky 偏移量（按 size 累加）与真实像素不一致。这里留一个未固定宽度的「弹性列」
+  // 吸收多余空间，其余列严格按 size 渲染，固定列偏移量因此始终精确。
+  const totalSize = table.getTotalSize()
+  let flexColumnId: string | undefined
+  let widestSize = -1
+  for (const column of table.getVisibleLeafColumns()) {
+    if (column.getIsPinned()) continue
+    if (column.getSize() > widestSize) {
+      widestSize = column.getSize()
+      flexColumnId = column.id
+    }
+  }
+  const columnWidth = (id: string, size: number) => (id === flexColumnId ? undefined : size)
+
+  // 固定列的分隔线只在横向滚动后出现，未滚动时与普通表格保持一致
+  const { ref: scrollContainerRef, edges } = useScrollEdges<HTMLDivElement>()
+
   return (
-    <Table className={className}>
+    <Table
+      className={className}
+      containerRef={scrollContainerRef}
+      style={{
+        // 没有可用弹性列（如全部冻结）时退回「总宽精确」模式
+        width: flexColumnId ? '100%' : totalSize,
+        minWidth: totalSize,
+      }}
+    >
       <TableHeader>
         {table.getHeaderGroups().map((headerGroup) => (
           <TableRow key={headerGroup.id}>
-            {headerGroup.headers.map((header) => (
-              <TableHead key={header.id} style={{ width: header.getSize() }}>
-                {header.isPlaceholder
-                  ? null
-                  : flexRender(header.column.columnDef.header, header.getContext())}
-              </TableHead>
-            ))}
+            {headerGroup.headers.map((header) => {
+              const pinned = getPinnedColumnProps(table, header.column, edges)
+              return (
+                <TableHead
+                  key={header.id}
+                  className={pinned.className}
+                  style={{
+                    width: columnWidth(header.column.id, header.getSize()),
+                    ...pinned.style,
+                  }}
+                >
+                  {header.isPlaceholder
+                    ? null
+                    : flexRender(header.column.columnDef.header, header.getContext())}
+                </TableHead>
+              )
+            })}
           </TableRow>
         ))}
       </TableHeader>
@@ -87,11 +125,21 @@ export function DataTable<TData extends RowData>({
         ) : (
           rows.map((row) => (
             <TableRow key={row.id} data-state={row.getIsSelected() ? 'selected' : undefined}>
-              {row.getVisibleCells().map((cell) => (
-                <TableCell key={cell.id} style={{ width: cell.column.getSize() }}>
-                  {flexRender(cell.column.columnDef.cell, cell.getContext())}
-                </TableCell>
-              ))}
+              {row.getVisibleCells().map((cell) => {
+                const pinned = getPinnedColumnProps(table, cell.column, edges)
+                return (
+                  <TableCell
+                    key={cell.id}
+                    className={pinned.className}
+                    style={{
+                      width: columnWidth(cell.column.id, cell.column.getSize()),
+                      ...pinned.style,
+                    }}
+                  >
+                    {flexRender(cell.column.columnDef.cell, cell.getContext())}
+                  </TableCell>
+                )
+              })}
             </TableRow>
           ))
         )}

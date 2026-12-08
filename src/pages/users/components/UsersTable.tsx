@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
+import { Trash2 } from 'lucide-react'
 import { useIntl } from 'react-intl'
 import { useNavigate } from 'react-router-dom'
 import { toast } from 'sonner'
@@ -19,6 +20,7 @@ import { cn } from '@/lib/utils'
 import { useUserColumns } from '@/pages/users/columns'
 import {
   type ColumnFiltersState,
+  type ColumnPinningState,
   type ColumnVisibilityState,
   type PaginationState,
   type RowSelectionState,
@@ -36,6 +38,11 @@ export default function UsersTable() {
   const [sorting, setSorting] = useState<SortingState>([])
   const [columnFilters, setColumnFilters] = useState<ColumnFiltersState>([])
   const [columnVisibility, setColumnVisibility] = useState<ColumnVisibilityState>({})
+  // 列冻结：勾选列 + 用户名固定在左侧，横向滚动（移动端）时保持可见
+  const [columnPinning, setColumnPinning] = useState<ColumnPinningState>({
+    start: ['select', 'username'],
+    end: [],
+  })
   const [rowSelection, setRowSelection] = useState<RowSelectionState>({})
   const [globalFilter, setGlobalFilter] = useState('')
   const [pagination, setPagination] = useState<PaginationState>({ pageIndex: 0, pageSize: 10 })
@@ -85,10 +92,19 @@ export default function UsersTable() {
     features: tableFeatures,
     data: users,
     columns,
-    state: { sorting, columnFilters, columnVisibility, rowSelection, globalFilter, pagination },
+    state: {
+      sorting,
+      columnFilters,
+      columnVisibility,
+      columnPinning,
+      rowSelection,
+      globalFilter,
+      pagination,
+    },
     onSortingChange: setSorting,
     onColumnFiltersChange: setColumnFilters,
     onColumnVisibilityChange: setColumnVisibility,
+    onColumnPinningChange: setColumnPinning,
     onRowSelectionChange: setRowSelection,
     onGlobalFilterChange: setGlobalFilter,
     onPaginationChange: setPagination,
@@ -156,9 +172,11 @@ export default function UsersTable() {
           <Button
             variant="destructive"
             size="sm"
+            className="max-sm:size-8 max-sm:px-0"
             onClick={() => toast.info(intl.formatMessage({ id: 'users.bulkDeleteDemo' }))}
           >
-            {intl.formatMessage({ id: 'users.delete' })}
+            <Trash2 />
+            <span className="max-sm:sr-only">{intl.formatMessage({ id: 'users.delete' })}</span>
           </Button>
         </Can>
       </DataTableBulkActions>

@@ -329,7 +329,7 @@ const enUS = {
   'dataTable.filter': 'Filter...',
   'dataTable.reset': 'Reset',
   'dataTable.noResults': 'No results found.',
-  'dataTable.selected': '{count} selected',
+  'dataTable.selected': 'selected',
   'dataTable.clearFilters': 'Clear filters',
   'dataTable.view': 'View',
   'dataTable.toggleColumns': 'Toggle columns',

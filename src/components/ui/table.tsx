@@ -2,9 +2,20 @@ import * as React from 'react'
 
 import { cn } from '@/lib/utils'
 
-function Table({ className, ...props }: React.ComponentProps<'table'>) {
+interface TableProps extends React.ComponentProps<'table'> {
+  /** 横向滚动容器（固定列的 sticky 参照物）上的额外类名 */
+  containerClassName?: string
+  /** 拿到横向滚动容器，用于监听滚动位置（固定列分隔效果） */
+  containerRef?: React.Ref<HTMLDivElement>
+}
+
+function Table({ className, containerClassName, containerRef, ...props }: TableProps) {
   return (
-    <div data-slot="table-container" className="relative w-full overflow-x-auto">
+    <div
+      data-slot="table-container"
+      ref={containerRef}
+      className={cn('relative w-full overflow-x-auto', containerClassName)}
+    >
       <table
         data-slot="table"
         className={cn('w-full caption-bottom text-sm', className)}
@@ -43,7 +54,8 @@ function TableRow({ className, ...props }: React.ComponentProps<'tr'>) {
     <tr
       data-slot="table-row"
       className={cn(
-        'hover:bg-muted/50 data-[state=selected]:bg-muted border-b transition-colors',
+        // group 供固定列跟随行 hover / 选中态着色（固定列必须有不透明背景）
+        'group hover:bg-muted/50 data-[state=selected]:bg-muted border-b transition-colors',
         className,
       )}
       {...props}

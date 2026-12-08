@@ -107,26 +107,27 @@ export function DataTableBulkActions<TData extends RowData>({
         tabIndex={-1}
         onKeyDown={handleKeyDown}
         className={cn(
-          'fixed bottom-6 left-1/2 z-50 -translate-x-1/2 rounded-xl',
-          'transition-all delay-100 duration-300 ease-out hover:scale-105',
+          'fixed bottom-6 left-1/2 z-50 -translate-x-1/2',
+          // 移动端占满视口（留 1rem 边距），桌面端回到内容宽度，避免被压缩换行
+          'w-auto max-w-[calc(100vw-2rem)] sm:w-auto',
+          'transition-all delay-100 duration-300 ease-out',
           'focus-visible:ring-ring/50 focus-visible:ring-2 focus-visible:outline-none',
         )}
       >
         <div
           className={cn(
-            'p-2 shadow-xl',
-            'rounded-xl border',
+            // 胶囊容器：足够的横向内边距 + 不换行，保证移动端也有参考图的舒展比例
+            'flex w-full items-center gap-2 rounded-2xl border p-1.5 shadow-xl sm:p-2',
             'bg-background/95 supports-backdrop-filter:bg-background/60 backdrop-blur-lg',
-            'flex items-center gap-x-2',
           )}
         >
           <Tooltip>
             <TooltipTrigger asChild>
               <Button
-                variant="outline"
-                size="icon"
+                variant="secondary"
+                size="icon-sm"
                 onClick={handleClearSelection}
-                className="size-6 rounded-full"
+                className="size-8 shrink-0 rounded-xl"
                 aria-label={intl.formatMessage({ id: 'dataTable.clearSelection' })}
                 title={intl.formatMessage({ id: 'dataTable.clearSelection' })}
               >
@@ -141,23 +142,36 @@ export function DataTableBulkActions<TData extends RowData>({
             </TooltipContent>
           </Tooltip>
 
-          <Separator className="h-5" orientation="vertical" aria-hidden="true" />
+          <Separator
+            className="mx-0.5 shrink-0 data-[orientation=vertical]:h-6"
+            orientation="vertical"
+            aria-hidden="true"
+          />
 
-          <div className="flex items-center gap-x-1 text-sm" id="bulk-actions-description">
+          <div
+            className="flex min-w-0 flex-1 items-center gap-1.5 text-sm whitespace-nowrap"
+            id="bulk-actions-description"
+          >
             <Badge
               variant="default"
-              className="min-w-8 rounded-lg"
+              className="h-6 min-w-6 shrink-0 justify-center rounded-full px-1.5 text-xs tabular-nums"
               aria-label={`${selectedCount} selected`}
             >
               {selectedCount}
-            </Badge>{' '}
-            <span className="hidden sm:inline">{entityName}</span>{' '}
-            {intl.formatMessage({ id: 'dataTable.selected' }, { count: selectedCount })}
+            </Badge>
+            <span className="hidden shrink-0 sm:inline">{entityName}</span>
+            <span className="truncate">
+              {intl.formatMessage({ id: 'dataTable.selected' }, { count: selectedCount })}
+            </span>
           </div>
 
-          <Separator className="h-5" orientation="vertical" aria-hidden="true" />
+          <Separator
+            className="mx-0.5 shrink-0 data-[orientation=vertical]:h-6"
+            orientation="vertical"
+            aria-hidden="true"
+          />
 
-          {children}
+          <div className="flex shrink-0 items-center gap-1">{children}</div>
         </div>
       </div>
     </>
